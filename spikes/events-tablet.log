@@ -1,0 +1,88 @@
+  0.000 start 2026-12-31T14:31:47-08:00 linux/arm64 TERM=xterm-256color TERM_PROGRAM= ssh=true
+  0.001 window 113x46
+ 68.116 mouse click   left x=10 y=8 mod=0
+ 68.205 mouse release left x=10 y=8 mod=0
+ 68.302   gap since last click 186ms, moved dx=0 dy=0
+ 68.302 mouse click   left x=10 y=8 mod=0
+ 68.397 mouse release left x=10 y=8 mod=0
+ 73.338 mouse click   left x=17 y=6 mod=0
+ 73.451 mouse release left x=17 y=6 mod=0
+ 73.561   gap since last click 222ms, moved dx=0 dy=0
+ 73.561 mouse click   left x=17 y=6 mod=0
+ 73.614 mouse release left x=17 y=6 mod=0
+ 84.950 mouse click   left x=1 y=6 mod=0
+ 85.047 mouse release left x=1 y=6 mod=0
+ 85.154   gap since last click 204ms, moved dx=0 dy=0
+ 85.154 mouse click   left x=1 y=6 mod=0
+ 85.215 mouse release left x=1 y=6 mod=0
+ 86.278 mouse click   left x=0 y=6 mod=0
+ 86.465 mouse motion  left x=1 y=6 mod=0
+ 86.465 mouse motion  left x=2 y=6 mod=0
+ 86.507 mouse motion  left x=3 y=6 mod=0
+ 86.549 mouse motion  left x=5 y=6 mod=0
+ 86.549 mouse motion  left x=6 y=6 mod=0
+ 86.590 mouse motion  left x=7 y=6 mod=0
+ 86.654 mouse motion  left x=8 y=6 mod=0
+ 86.696 mouse motion  left x=9 y=6 mod=0
+ 86.696 mouse motion  left x=11 y=6 mod=0
+ 86.718 mouse motion  left x=12 y=6 mod=0
+ 86.741 mouse motion  left x=14 y=6 mod=0
+ 86.759 mouse motion  left x=15 y=6 mod=0
+ 86.781 mouse motion  left x=16 y=6 mod=0
+ 86.781 mouse motion  left x=17 y=5 mod=0
+ 86.801 mouse motion  left x=18 y=5 mod=0
+ 86.824 mouse motion  left x=20 y=5 mod=0
+ 86.845 mouse motion  left x=22 y=5 mod=0
+ 86.865 mouse motion  left x=26 y=5 mod=0
+ 86.887 mouse motion  left x=28 y=5 mod=0
+ 86.908 mouse motion  left x=30 y=5 mod=0
+ 86.929 mouse motion  left x=31 y=5 mod=0
+ 86.950 mouse motion  left x=33 y=5 mod=0
+ 86.950 mouse motion  left x=34 y=5 mod=0
+ 86.991 mouse motion  left x=35 y=5 mod=0
+ 87.032 mouse motion  left x=36 y=5 mod=0
+ 87.053 mouse motion  left x=37 y=5 mod=0
+ 87.094 mouse motion  left x=38 y=5 mod=0
+ 87.116 mouse motion  left x=39 y=5 mod=0
+ 87.116 mouse motion  left x=39 y=6 mod=0
+ 87.719 mouse release left x=39 y=6 mod=0
+ 96.166 mouse wheel   wheeldown x=0 y=11 mod=0
+ 96.219 mouse wheel   wheeldown x=0 y=11 mod=0
+ 96.219 mouse wheel   wheeldown x=0 y=11 mod=0
+ 96.259 mouse wheel   wheeldown x=0 y=11 mod=0
+ 96.301 mouse wheel   wheeldown x=0 y=11 mod=0
+ 96.301 mouse wheel   wheeldown x=0 y=11 mod=0
+ 96.864 mouse wheel   wheelup x=0 y=11 mod=0
+ 96.903 mouse wheel   wheelup x=0 y=11 mod=0
+ 96.903 mouse wheel   wheelup x=0 y=11 mod=0
+ 96.943 mouse wheel   wheelup x=0 y=11 mod=0
+ 96.964 mouse wheel   wheelup x=0 y=11 mod=0
+ 96.964 mouse wheel   wheelup x=0 y=11 mod=0
+ 96.964 mouse wheel   wheelup x=0 y=11 mod=0
+ 97.025 mouse wheel   wheelup x=0 y=11 mod=0
+ 97.025 mouse wheel   wheelup x=0 y=11 mod=0
+100.504 mouse click   left x=16 y=20 mod=0
+102.722 mouse release left x=16 y=20 mod=0
+109.302 mouse click   middle x=37 y=6 mod=0
+109.497 mouse release middle x=37 y=6 mod=0
+117.816 mouse click   left x=6 y=6 mod=4
+117.905 mouse release left x=6 y=6 mod=4
+126.179 key press "alt+x" code=U+0078 mod=2 text=""
+126.179 key press "alt+c" code=U+0063 mod=2 text=""
+129.064 key press "ctrl+x" code=U+0078 mod=4 text=""
+131.354 key press "ctrl+x" code=U+0078 mod=4 text=""
+137.138 key press "x" code=U+0078 mod=0 text="x"
+143.453 key press "c" code=U+0063 mod=0 text="c"
+143.453 asked the terminal to copy "repl-clipboard-test"
+143.453 other tea.setClipboardMsg
+157.197 key press "ctrl+v" code=U+0076 mod=4 text=""
+163.970 key press "c" code=U+0063 mod=0 text="c"
+163.970 asked the terminal to copy "repl-clipboard-test"
+163.970 other tea.setClipboardMsg
+164.257 key press "a" code=U+0061 mod=0 text="a"
+164.509 key press "f" code=U+0066 mod=0 text="f"
+235.021 key press "é" code=U+00E9 mod=0 text="é"
+261.633 other tea.PasteStartMsg
+261.633 paste "café 漢字 🚀 "
+261.633 other tea.PasteEndMsg
+306.857 key press "q" code=U+0071 mod=0 text="q"

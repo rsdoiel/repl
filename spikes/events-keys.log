@@ -1,0 +1,16 @@
+  0.000 start 2026-12-31T14:40:39-08:00 linux/arm64 TERM=xterm-256color TERM_PROGRAM= ssh=true
+  0.001 window 113x46
+ 80.986 mouse click   left x=19 y=8 mod=0
+ 81.063 mouse release left x=19 y=8 mod=0
+ 82.695 key press "q" code=U+0071 mod=0 text="q"
+  0.000 start 2026-12-31T14:43:09-08:00 linux/arm64 TERM=xterm-256color TERM_PROGRAM= ssh=true
+  0.001 window 113x45
+ 19.788 mouse click   left x=27 y=10 mod=0
+ 19.941 mouse release left x=27 y=10 mod=0
+ 23.291 key press "esc" code=U+001B mod=0 text=""
+ 27.798 key press "ctrl+c" code=U+0063 mod=4 text=""
+ 30.172 key press "ctrl+\\" code=U+005C mod=4 text=""
+ 33.310 key press "c" code=U+0063 mod=0 text="c"
+ 33.310 asked the terminal to copy "repl-clipboard-test"
+ 33.310 other tea.setClipboardMsg
+ 35.811 key press "q" code=U+0071 mod=0 text="q"
