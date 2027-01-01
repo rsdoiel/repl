@@ -31,6 +31,10 @@ the output and Ctrl+D on an empty input line quits. A left click also moves the
 focus and the mouse wheel scrolls. The left click, dragging and the wheel cannot
 be rebound; other [mouse gestures](#mouse-gestures) can.
 
+A command that writes faster than the screen is drawn is made to wait. Writes
+through `Repl.Output` never wait, so a command that may write a lot should
+write to its `Session`.
+
 One command runs at a time; until it ends, keys bound with `repl.Run` do
 nothing. While a command runs:
 

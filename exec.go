@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// maxQueued is how much program output may wait to be drawn before the program
-// is made to wait.
+// maxQueued is how much output may wait to be drawn before the program or
+// command writing it is made to wait.
 const maxQueued = 1 << 20
 
 /** Exec runs an external program, showing what it writes, and returns when it
@@ -88,18 +88,7 @@ func (r *Repl) killProcesses(j *job) {
 type processWriter struct{ s *Session }
 
 func (w *processWriter) Write(p []byte) (int, error) {
-	r := w.s.r
-	for {
-		r.mu.Lock()
-		full := r.queued > maxQueued && !(w.s.job != nil && w.s.job.aborted)
-		drained := r.drained
-		r.mu.Unlock()
-		if !full || r.closed() {
-			return w.s.Write(p)
-		}
-		select {
-		case <-drained:
-		case <-r.done:
-		}
-	}
+	w.s.hold()
+	w.s.post(event{kind: evWrite, text: string(p)})
+	return len(p), nil
 }

@@ -74,6 +74,11 @@ repository, or a person who checks it by reading.
 
 ### External programs
 
+- R-044: A command that writes faster than the screen is drawn MUST be made to wait, and abort and close MUST release it. The writer from `Repl.Output` MUST NOT wait.
+  Proof: test `TestHandlerFloodIsHeldBack`
+  Proof: test `TestHandlerFloodGoesOnAsTheScreenDraws`
+  Proof: test `TestCloseReleasesAFlood`
+  Proof: test `TestOutputWriterNeverWaits`
 - R-018: `Session.Exec` MUST show what the program writes to standard output and standard error.
   Proof: test `TestExecShowsOutput`
 - R-019: Cancel MUST interrupt the program and the processes it started, and abort and close MUST kill them.

@@ -70,7 +70,9 @@ func (s *Session) Checkpoint() error {
 }
 
 /** Write adds text to the output. Colour and style escapes are kept, other
- * escapes are dropped, and a carriage return starts the line again.
+ * escapes are dropped, and a carriage return starts the line again. A command
+ * that writes faster than the screen is drawn is made to wait; abort and
+ * Close release it. The writer from Repl.Output never waits.
  *
  * Parameters:
  *   p ([]byte) — UTF-8 text; it may end part way through a line or a character
@@ -83,8 +85,32 @@ func (s *Session) Checkpoint() error {
  *   fmt.Fprintf(s, "%d files\n", n)
  */
 func (s *Session) Write(p []byte) (int, error) {
+	// without a command this may be the program's own goroutine, which is the
+	// one that draws: it must not wait for itself
+	if s.job != nil {
+		s.hold()
+	}
 	s.post(event{kind: evWrite, text: string(p)})
 	return len(p), nil
+}
+
+// hold waits while too much output is queued, unless the command was aborted,
+// whose output is dropped, or the Repl was closed.
+func (s *Session) hold() {
+	r := s.r
+	for {
+		r.mu.Lock()
+		full := r.queued > maxQueued && !(s.job != nil && s.job.aborted)
+		drained := r.drained
+		r.mu.Unlock()
+		if !full || r.closed() {
+			return
+		}
+		select {
+		case <-drained:
+		case <-r.done:
+		}
+	}
 }
 
 /** SetPrompt changes the prompt of the input line.
