@@ -10,6 +10,14 @@
 //	})
 //	err := r.Run(ctx)
 //
+// A Registry holds named commands, called verbs, typed after a prefix such as
+// "/". Its Handler wraps a line handler, and NewSession and Registry.Script run
+// the same verbs without the screen:
+//
+//	reg := repl.NewRegistry("/")
+//	reg.Add(repl.Verb{Name: "greet", Help: "say hello", Run: greet})
+//	r.Line(reg.Handler(ask))
+//
 // A new Repl has default key bindings, which Bind and Unbind change or remove.
 // By default Shift+Tab moves the focus between the viewers, PgUp and PgDn
 // scroll the output and Ctrl+D on an empty input line quits. A left click also

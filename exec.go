@@ -1,6 +1,7 @@
 package repl
 
 import (
+	"io"
 	"os/exec"
 	"time"
 )
@@ -30,7 +31,10 @@ func (s *Session) Exec(cmd *exec.Cmd) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	w := &processWriter{s}
+	var w io.Writer = &processWriter{s}
+	if s.r == nil {
+		w = s
+	}
 	if cmd.Stdout == nil {
 		cmd.Stdout = w
 	}
@@ -44,19 +48,9 @@ func (s *Session) Exec(cmd *exec.Cmd) error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	r := s.r
-	r.mu.Lock()
-	r.processes[cmd] = s.job
-	late := r.closed() || s.job != nil && s.job.aborted
-	r.mu.Unlock()
-	if late {
-		kill(cmd)
+	if s.r != nil {
+		defer s.track(cmd)()
 	}
-	defer func() {
-		r.mu.Lock()
-		delete(r.processes, cmd)
-		r.mu.Unlock()
-	}()
 
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
@@ -71,6 +65,24 @@ func (s *Session) Exec(cmd *exec.Cmd) error {
 	}
 	sweep(cmd) // whatever the program left behind
 	return ctx.Err()
+}
+
+// track records a program so that abort and Close can kill it, and returns
+// what forgets it.
+func (s *Session) track(cmd *exec.Cmd) (forget func()) {
+	r := s.r
+	r.mu.Lock()
+	r.processes[cmd] = s.job
+	late := r.closed() || s.job != nil && s.job.aborted
+	r.mu.Unlock()
+	if late {
+		kill(cmd)
+	}
+	return func() {
+		r.mu.Lock()
+		delete(r.processes, cmd)
+		r.mu.Unlock()
+	}
 }
 
 // killProcesses kills the programs of one command, or all of them for nil.

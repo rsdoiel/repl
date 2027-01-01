@@ -18,6 +18,10 @@ repository, or a person who checks it by reading.
 - **Action** (`ActionHandler`): a named function given text picked from the output.
 - **Gesture** (`gestureName`): a mouse click that has a name and can be bound like a key.
 - **Action bar** (`actionBar`): the row of buttons, one for each action, beside a selection.
+- **Verb** (`Verb`): a command with a name, typed after the application's prefix.
+- **Registry** (`Registry`): the verbs of an application; it tells a verb line from any other line.
+- **Verb line** (`parse`): a line whose first characters, leading spaces aside, are one prefix and not two.
+- **Script** (`Registry.Script`): lines read from an `io.Reader` and run as if typed.
 - **Theme** (`Theme`): the colours and cursor shapes of a `Repl`.
 
 ## Requirements
@@ -71,6 +75,37 @@ repository, or a person who checks it by reading.
   Proof: test `TestOutputWriterOutsideAHandler`
 - R-017: A `Session` MUST accept writes from several goroutines.
   Proof: test `TestWritesFromManyGoroutines`
+
+### Verbs and scripts
+
+- R-045: A `Session` from `NewSession` MUST work without a screen: `Write` goes to its writer, `Checkpoint` reports only that the context is done, and `SetPrompt`, `SetTheme`, `Bind` and `Unbind` do nothing.
+  Proof: test `TestSessionWithoutAScreen`
+- R-046: Without a screen, `Session.Exec` MUST show the program's output and cancel MUST stop it.
+  Proof: test `TestExecWithoutAScreen`
+  Proof: test `TestExecWithoutAScreenIsCancelled`
+- R-047: The handler from `Registry.Handler` MUST run a verb line as its verb and MUST give every other line to the line handler, with one prefix removed from a doubled one.
+  Proof: test `TestVerbsAndLines`
+  Proof: test `TestAnotherPrefix`
+  Proof: test `TestRegistryOnTheScreen`
+- R-048: Arguments MUST be split at spaces, with only single and double quotes, and a `Raw` verb MUST get what follows its name as one argument. `Registry.Do` MUST NOT split arguments again.
+  Proof: test `TestVerbsAndLines`
+  Proof: test `TestDoTakesSplitArguments`
+- R-049: An unknown verb or an unclosed quote MUST be an error with exit code 2 and MUST NOT reach a handler.
+  Proof: test `TestUsageErrorsReachNoHandler`
+- R-050: `ExitCode` MUST give 0 for no error, the code of an error that has one, and otherwise 70.
+  Proof: test `TestExitCodes`
+- R-051: A `Registry` MUST have a `help` verb that the application can replace or remove.
+  Proof: test `TestHelp`
+  Proof: test `TestHelpCanBeReplacedAndRemoved`
+- R-052: `Registry.Complete` MUST call every verb line complete and MUST ask the application about the others.
+  Proof: test `TestVerbLinesAreComplete`
+- R-053: `Registry.Script` MUST skip blank lines between inputs, MUST join lines while an input is not complete, and MUST stop at the first failure, at `Quit` or when its context is done.
+  Proof: test `TestScript`
+  Proof: test `TestScriptStopsAtTheFirstFailure`
+  Proof: test `TestQuitEndsAScript`
+  Proof: test `TestScriptPanicAndCancel`
+- R-054: A script that ends inside an input MUST be an error with exit code 65.
+  Proof: test `TestScriptEndingInsideAnInput`
 
 ### External programs
 

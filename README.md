@@ -64,6 +64,40 @@ r.Complete(func(line string) bool {
 While the answer is no, Enter puts a newline at the cursor and sends nothing.
 The input stays on one row, where a newline shows as `⏎`.
 
+## Commands, shells and scripts
+
+A `Registry` holds named commands, called verbs. A verb is typed as a prefix
+that the application chooses, then its name. Every other line goes to your line
+handler, so the screen, a shell and a script share one small language.
+
+```go
+reg := repl.NewRegistry("/")
+reg.Add(repl.Verb{Name: "greet", Args: "NAME", Help: "say hello",
+	Run: func(_ context.Context, s *repl.Session, args []string) error {
+		_, err := fmt.Fprintln(s, "hello", strings.Join(args, " "))
+		return err
+	}})
+
+// on the screen
+r.Line(reg.Handler(ask))
+r.Complete(reg.Complete(nil))
+
+// without a screen
+s := repl.NewSession(ctx, os.Stdout)
+err := reg.Do(ctx, s, "greet", []string{"you"}) // arguments from a shell
+err = reg.Script(ctx, s, os.Stdin, ask, nil)    // a script
+os.Exit(repl.ExitCode(err))
+```
+
+- Arguments are split at spaces. `'...'` and `"..."` keep words together; there
+  are no backslash escapes, variables or wildcards.
+- A `Raw` verb gets what follows its name as one argument, as typed.
+- `//` sends the line handler a line that starts with `/`.
+- `/help` lists the verbs. Replace or remove it with `Add`.
+- A script stops at the first line that fails. Blank lines are skipped and there
+  are no comments.
+- `WithExitCode` gives an error an exit code; an unknown verb is 2.
+
 ## Colours and cursors
 
 A `repl.Theme` sets the text and background colours, the selection colours, and
@@ -206,9 +240,14 @@ go run ./cmd/example
 go run ./cmd/repldemo
 ```
 
-Type `help` for its commands. It adds a sample action, `Quote`.
+Type `/help` for its commands, which are verbs of a `Registry`. It adds a sample
+action, `Quote`. The same commands run from a script:
 
-To see which key names reach a program, type `log` in the demo, press the keys,
+```
+printf '/count 3\nhello\n' | go run ./cmd/repldemo
+```
+
+To see which key names reach a program, type `/log` in the demo, press the keys,
 then read `repldemo.log`. The names are the ones `Bind` takes. A key that is
 not there was taken by the terminal or the desktop. The log holds what you type.
 See `cmd/repldemo/keylog.go` for how it wraps the `Repl`.

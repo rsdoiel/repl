@@ -4,22 +4,56 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"sync"
+	"sync/atomic"
 
 	tea "charm.land/bubbletea/v2"
 )
 
 /** Session is what a running command writes to. It is an io.Writer and its
- * methods are safe for use from several goroutines.
+ * methods are safe for use from several goroutines. A Session from NewSession
+ * has no screen.
  *
  * Example:
  *   fmt.Fprintln(s, "working")
  */
 type Session struct {
-	r   *Repl
-	job *job // nil for the writer from Repl.Output
+	r    *Repl // nil without a screen
+	job  *job  // nil for the writer from Repl.Output
+	quit atomic.Bool
+
+	// without a screen
+	ctx context.Context
+	mu  sync.Mutex // guards w
+	w   io.Writer
 }
 
+/** NewSession makes a Session that has no screen, for a shell command or a
+ * script. Write goes to w as it is given, Checkpoint only reports that ctx is
+ * done, Exec runs the program, Quit ends a Script, and SetPrompt, SetTheme,
+ * Bind and Unbind do nothing.
+ *
+ * Exec starts the program in a process group of its own, so to have Ctrl+C
+ * reach it give a ctx from signal.NotifyContext.
+ *
+ * Parameters:
+ *   ctx (context.Context) — stops the programs Exec runs
+ *   w (io.Writer) — where the output goes
+ *
+ * Returns:
+ *   *Session — for a verb or a line handler
+ *
+ * Example:
+ *   ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+ *   defer stop()
+ *   s := repl.NewSession(ctx, os.Stdout)
+ */
+func NewSession(ctx context.Context, w io.Writer) *Session { return &Session{ctx: ctx, w: w} }
+
 func (s *Session) context() context.Context {
+	if s.r == nil {
+		return s.ctx
+	}
 	if s.job != nil {
 		return s.job.ctx
 	}
@@ -28,6 +62,9 @@ func (s *Session) context() context.Context {
 
 // post queues an event from this session.
 func (s *Session) post(e event) {
+	if s.r == nil {
+		return
+	}
 	e.job = s.job
 	s.r.post(e)
 }
@@ -72,19 +109,25 @@ func (s *Session) Checkpoint() error {
 /** Write adds text to the output. Colour and style escapes are kept, other
  * escapes are dropped, and a carriage return starts the line again. A command
  * that writes faster than the screen is drawn is made to wait; abort and
- * Close release it. The writer from Repl.Output never waits.
+ * Close release it. The writer from Repl.Output never waits. Without a screen
+ * the text goes to the Session's writer unchanged.
  *
  * Parameters:
  *   p ([]byte) — UTF-8 text; it may end part way through a line or a character
  *
  * Returns:
  *   int — len(p)
- *   error — always nil
+ *   error — nil, or without a screen the writer's
  *
  * Example:
  *   fmt.Fprintf(s, "%d files\n", n)
  */
 func (s *Session) Write(p []byte) (int, error) {
+	if s.r == nil {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return s.w.Write(p)
+	}
 	// without a command this may be the program's own goroutine, which is the
 	// one that draws: it must not wait for itself
 	if s.job != nil {
@@ -128,7 +171,10 @@ func (s *Session) SetPrompt(prompt string) { s.post(event{kind: evPrompt, text: 
  * Example:
  *   if line == "/exit" { s.Quit() }
  */
-func (s *Session) Quit() { s.post(event{kind: evQuit}) }
+func (s *Session) Quit() {
+	s.quit.Store(true)
+	s.post(event{kind: evQuit})
+}
 
 /** Output is a writer to the output that lasts as long as the Repl, for a
  * library that takes its output stream once, before any command runs.
