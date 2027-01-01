@@ -116,6 +116,8 @@ type Repl struct {
 	height  int
 	job     *job // the running command, or nil
 	handler LineHandler
+	actions map[string]ActionHandler
+	added   []string // the names of actions that are not built in, in order
 	keys    bindings
 	clip    string // the text last copied
 	theme   Theme
@@ -360,11 +362,17 @@ func (r *Repl) submit() {
 	if r.job != nil {
 		return
 	}
-	line, prompt := r.in.text(), r.in.prompt
+	line := r.in.text()
 	r.in.clear()
+	r.runLine(line)
+}
+
+// runLine shows line after the prompt, as if typed, and gives it to the Line
+// handler. No command may be running.
+func (r *Repl) runLine(line string) {
 	r.out.deselect()
 	r.out.endLine()
-	r.out.write(prompt + line + "\x1b[m\n")
+	r.out.write(r.in.prompt + line + "\x1b[m\n")
 	r.out.follow = true
 	if h := r.handler; h != nil {
 		r.start(func(ctx context.Context, s *Session) error { return h(ctx, s, line) })

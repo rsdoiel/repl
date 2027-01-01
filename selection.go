@@ -444,6 +444,11 @@ func (r *Repl) copySelection() tea.Cmd {
 	if text == "" {
 		return nil
 	}
+	return r.copyText(text)
+}
+
+// copyText is copySelection for text however it was picked.
+func (r *Repl) copyText(text string) tea.Cmd {
 	r.clip = text
 	r.out.deselect()
 	return tea.SetClipboard(text)
