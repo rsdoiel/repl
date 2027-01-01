@@ -2,8 +2,10 @@
 
 A Go module for creating and running REPL interfaces in a terminal, with keyboard and mouse input
 
-**Status: concept.** The first phase works: a full screen with an output
-viewer above an input line, and a handler for each line.
+**Status: concept.** What works: a full screen with an output viewer above an
+input line, a handler for each line, key bindings, pause, cancel and abort,
+themes, selecting and copying, and actions on words in the output. It has been
+tried on Linux, not yet on macOS, Windows or a touch device.
 
 ```go
 r := repl.New(repl.WithPrompt("> "))
@@ -24,8 +26,9 @@ r.Bind("ctrl+g", repl.Run(show)) // the application's own
 ```
 
 By default Shift+Tab moves the focus between the viewers, PgUp and PgDn scroll
-the output and Ctrl+D on an empty input line quits. A click also moves the focus
-and the mouse wheel scrolls; those two cannot be rebound yet.
+the output and Ctrl+D on an empty input line quits. A left click also moves the
+focus and the mouse wheel scrolls. The left click, dragging and the wheel cannot
+be rebound; other [mouse gestures](#mouse-gestures) can.
 
 One command runs at a time; until it ends, keys bound with `repl.Run` do
 nothing. While a command runs:
@@ -78,7 +81,8 @@ the view's `ForegroundColor` and `BackgroundColor`.
 
 ## Selecting and copying
 
-Drag over the output to select, or move the focus to it. A cursor appears at the
+Drag over the output to select, which also opens the
+[action bar](#the-action-bar), or move the focus to it. A cursor appears at the
 end of the newest line, a steady underline to tell it from the input line's
 cursor; the arrows move it, remembering the column when moving up and
 down. Home and End go to the oldest and newest output, Ctrl+A and Ctrl+E to the
@@ -97,11 +101,83 @@ The input line cannot be selected yet.
 
 There is no line history or completion yet.
 
+## Acting on output
+
+Words in the output can be run, copied or given to the application's own
+actions. A word is what lies between spaces, less surrounding brackets and
+quotes and trailing `.` `,` `;` `:` `!` `?`. Paths, `file:line`, URLs, flags
+and `/commands` stay whole, and so does a word that wraps onto the next row.
+
+### Actions
+
+`Run` and `Copy` are built in. `Run` shows the text in the output as if it had
+been typed and sends it to the `Line` handler. `Copy` copies it. The
+application adds its own with `Action`:
+
+```go
+r.Action("Open", func(ctx context.Context, s *repl.Session, text string) error {
+	_, err := fmt.Fprintf(s, "opening %s\n", text)
+	return err
+})
+```
+
+An action is a command, like a line: it runs in its own goroutine and only one
+runs at a time. Registering `Run` or `Copy` replaces what it does, and a nil
+handler gives it back. A nil handler also removes an added action.
+
+The text can be a selection over several lines, so an action, and the `Line`
+handler through `Run`, must expect newlines.
+
+### Mouse gestures
+
+Gestures are bound like keys, by these names:
+
+| Gesture | Default | Effect |
+|---------|---------|--------|
+| `middle` | `repl.RunWord` | runs the word |
+| `ctrl+click` | `repl.RunWord` | runs the word |
+| `double` | `repl.ShowActions` | opens the action bar |
+| `right-click` | none | |
+| `alt+click` | none | |
+
+A gesture acts on the selection if the pointer is inside it, and otherwise on
+the word under the pointer, which it selects first. The middle and right buttons
+leave the focus where it was, as Ctrl+click and Alt+click do when bound, so
+typing can carry on. A double click begins with a left click, so it moves the
+focus to the output.
+
+```go
+r.Bind("right-click", repl.ShowActions)
+r.Unbind("middle") // for a Line handler where a stray word would be costly
+```
+
+The terminal or desktop may keep some of these for itself; see
+[Try it](#try-it) for how to find out.
+
+### The action bar
+
+The bar is a row of buttons, one for each action, below the selection or above
+it when there is no room. It opens on releasing a drag, on a double click or
+double tap, and on Space while the output has the focus (on the selection, or
+the word at the output cursor).
+
+Click a button, or move to it with Left and Right and press Enter. A bar opened
+by the mouse highlights nothing until Left or Right is pressed, so Enter still
+copies. Esc closes the bar. Any other key, a click elsewhere or the wheel closes
+it and then does what it usually does. A click beside or between the buttons, on
+the rows the bar covers, only closes it.
+
+While a command runs only the built-in `Copy` can be used, and the other buttons
+are dimmed. A middle click or Ctrl+click then selects the word and does not run
+it.
+
 ## Try it
 
 ```
 go run ./cmd/repldemo
 ```
+
+Type `help` for its commands. It adds a sample action, `Quote`.
 
 To see which key names reach a program, type `log` in the demo, press the keys,
 then read `repldemo.log`. The names are the ones `Bind` takes. A key that is
