@@ -203,4 +203,4 @@ go test ./...
 
 ## License
 
-See [LICENSE](LICENSE).
+BSD-3-Clause, copyright R. S. Doiel. See [LICENSE](LICENSE).

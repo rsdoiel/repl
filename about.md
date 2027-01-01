@@ -11,7 +11,7 @@ authors:
 
 repository_code: https://github.com/rsdoiel/repl
 version: 0.0.1
-license_url: https://www.gnu.org/licenses/agpl-3.0.txt
+license_url: https://opensource.org/licenses/BSD-3-Clause
 
 programming_language:
   - Go >= 1.27.5
@@ -43,7 +43,7 @@ First release of repl. A full screen REPL built on Bubble Tea v2 with an input l
 
 A Go module for creating and running REPL interfaces in a terminal, with keyboard and mouse input
 
-- [License](https://www.gnu.org/licenses/agpl-3.0.txt)
+- [License](https://opensource.org/licenses/BSD-3-Clause)
 - [Code Repository](https://github.com/rsdoiel/repl)
   - [Issue Tracker](https://github.com/rsdoiel/repl/issues)
 

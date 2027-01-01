@@ -15,7 +15,7 @@ func TestOptions(t *testing.T) {
 	}{
 		{[]string{"-h"}, 0, "repldemo"}, {[]string{"--help"}, 0, "repldemo"}, {[]string{"-help"}, 0, "repldemo"},
 		{[]string{"-v"}, 0, "repldemo"}, {[]string{"--version"}, 0, "repldemo"},
-		{[]string{"-l"}, 0, "GNU"}, {[]string{"--license"}, 0, "GNU"},
+		{[]string{"-l"}, 0, "Redistribution"}, {[]string{"--license"}, 0, "Redistribution"},
 		{[]string{"-nope"}, 2, ""}, {[]string{"extra"}, 2, ""},
 	} {
 		var out, errw bytes.Buffer
