@@ -37,7 +37,8 @@ type ActionHandler func(ctx context.Context, s *Session, text string) error
 
 /** Action registers a named action on text. "Run" and "Copy" are built in: Run
  * shows the text as if it were typed and sends it to the Line handler, and Copy
- * copies it. Registering either name replaces what it does. Call it before Run.
+ * copies it. Registering either name replaces what it does. The others show on
+ * the action bar beside them. Call it before Run.
  *
  * Parameters:
  *   name (string) — what the action is called; an empty name is ignored

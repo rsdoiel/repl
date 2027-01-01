@@ -26,6 +26,12 @@
 // given it, as if typed. The focus stays where it was, so you can carry on
 // typing. Action adds to what can be done with such text.
 //
+// A double click or double tap on a word, or releasing a drag, opens a bar of
+// actions beside the selection, as does Space while the output has the focus.
+// Click a button, or move to it with Left and Right and press Enter. Esc closes
+// the bar; so do other keys, clicks and the wheel, which then do what they
+// usually do.
+//
 // While a command runs, Esc pauses it at its next Session.Checkpoint (and
 // resumes it), Ctrl+C cancels its context, and Ctrl+\ aborts it: the Repl stops
 // waiting and drops what it writes later. A Go handler that ignores cancel may
@@ -130,6 +136,7 @@ type Repl struct {
 	last    lastClick
 	// pointing is set while a command runs for a mouse gesture.
 	pointing bool
+	bar      *actionBar // nil when closed
 	theme    Theme
 
 	mu      sync.Mutex
@@ -286,8 +293,15 @@ func (r *Repl) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			r.in.method = ansi.GraphemeWidth
 		}
 	case tea.KeyPressMsg:
+		if r.barShown() {
+			if cmd, used := r.barKey(msg); used {
+				return r, cmd
+			}
+		}
+		r.bar = nil
 		return r, r.press(msg)
 	case tea.PasteMsg:
+		r.bar = nil
 		r.out.deselect()
 		return r, r.in.Update(msg)
 	case tea.MouseClickMsg:
@@ -300,9 +314,13 @@ func (r *Repl) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			r.out.drag(msg.X, msg.Y)
 		}
 	case tea.MouseReleaseMsg:
+		dragged := r.out.sel.dragging && r.out.sel.active
 		r.out.drop()
+		if dragged {
+			r.openBar(false)
+		}
 	case tea.MouseWheelMsg:
-		r.last = lastClick{}
+		r.last, r.bar = lastClick{}, nil
 		return r, r.out.Update(msg)
 	}
 	return r, nil
@@ -320,7 +338,7 @@ func (r *Repl) View() tea.View {
 	var rows []string
 	if r.width > 0 && r.height > 0 {
 		if r.height > 1 {
-			rows = append(rows, r.out.View())
+			rows = append(rows, strings.Split(r.withBar(r.out.View()), "\n")...)
 		}
 		line := r.in.View()
 		if r.theme.Plain {
@@ -333,7 +351,9 @@ func (r *Repl) View() tea.View {
 	v.ForegroundColor, v.BackgroundColor = r.theme.Text, r.theme.Background
 	v.MouseMode = tea.MouseModeCellMotion
 	if len(rows) > 0 {
-		if c := r.focus.Cursor(); c != nil {
+		// The bar may cover the output cursor, and has its own highlight.
+		hidden := r.barShown() && r.focus == Viewer(r.out)
+		if c := r.focus.Cursor(); c != nil && !hidden {
 			if r.focus == Viewer(r.in) {
 				c.Y += r.height - 1
 				r.theme.InputCursor.apply(c)

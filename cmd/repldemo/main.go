@@ -40,7 +40,10 @@ EXIT STATUS
 
   Shift+Tab   move between the input line and the output
   PgUp, PgDn  scroll
-  drag        select output
+  drag        select output and show the action bar
+  double      click a word to show the action bar
+  middle      click a word to run it (or Ctrl+click)
+  Space       show the action bar, with the output focused
   arrows      move the cursor in the output; with Shift, select
   Home, End   oldest and newest output (Ctrl+A, Ctrl+E: the row)
   Enter       copy the selection, with the output focused
@@ -97,6 +100,10 @@ func demo(l *keyLog) *repl.Repl {
 		_, err := fmt.Fprintf(s, "Ctrl+G at %s\n", time.Now().Format("15:04:05"))
 		return err
 	}))
+	r.Action("Quote", func(_ context.Context, s *repl.Session, text string) error {
+		_, err := fmt.Fprintf(s, "%q is %d bytes\n", text, len(text))
+		return err
+	})
 	r.Line(func(ctx context.Context, s *repl.Session, text string) error {
 		if strings.TrimSpace(text) != "log" {
 			return line(ctx, s, text)

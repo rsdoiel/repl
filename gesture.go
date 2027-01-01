@@ -69,6 +69,12 @@ func (r *Repl) bound(name string) (Command, bool) {
 func (r *Repl) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 	last := r.last
 	r.last = lastClick{}
+	if r.barShown() {
+		if cmd, used := r.barClick(msg); used {
+			return cmd
+		}
+	}
+	r.bar = nil
 	if msg.Y >= r.height-1 {
 		r.setFocus(r.in)
 		if msg.Button == tea.MouseLeft {
@@ -113,12 +119,17 @@ func (v *outputViewer) target(col, row int) {
 	if s.from == s.to {
 		return // no character there
 	}
-	from, to, ok := wordIn(v.plain(s.from.line-v.first), s.from.off)
+	v.selectWord(s.from)
+}
+
+// selectWord selects the word at p, if there is one.
+func (v *outputViewer) selectWord(p point) {
+	from, to, ok := wordIn(v.plain(p.line-v.first), p.off)
 	if !ok {
 		return
 	}
 	v.hold()
-	start, end := point{s.from.line, from}, point{s.from.line, to}
+	start, end := point{p.line, from}, point{p.line, to}
 	v.sel = selection{active: true, anchor: caret(start), head: caret(end)}
 	v.cur, v.placed, v.sticky = end, true, false
 }

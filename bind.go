@@ -211,6 +211,7 @@ func defaultBindings() bindings {
 			"esc": Pause, "ctrl+c": CopyOrCancel, "ctrl+\\": Abort,
 			"pgup": PageUp, "pgdown": PageDown,
 			gestureMiddle: RunWord, gestureCtrlClick: RunWord,
+			gestureDouble: ShowActions,
 		},
 		Input: {
 			"enter": Submit,
@@ -229,7 +230,7 @@ func defaultBindings() bindings {
 			"home": MoveTop, "end": MoveBottom,
 			"ctrl+a": MoveStart, "ctrl+e": MoveEnd,
 			"ctrl+home": MoveTop, "ctrl+end": MoveBottom,
-			"enter":      Copy,
+			"enter": Copy, "space": ShowActions,
 			"shift+left": SelectLeft, "shift+right": SelectRight,
 			"shift+up": SelectUp, "shift+down": SelectDown,
 			"shift+home": SelectTop, "shift+end": SelectBottom,
