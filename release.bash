@@ -8,12 +8,12 @@
 #   --dry-run  do everything up to the prompt (notes), say what would be created
 #              and from which commit, and change nothing.
 #
-# The release is made from the commit HEAD (workspace DR-0012). The script commits
+# The release is made from the commit HEAD. The script commits
 # and pushes nothing: it stops unless the tree is committed and HEAD is pushed
 # (make check-committed), and creates the draft with --target HEAD. GitHub makes the
 # tag, on that commit, when you finalize the draft.
 #
-# Running it again after an interruption is safe (workspace DR-0013). A draft for
+# Running it again after an interruption is safe. A draft for
 # the tag that already exists and targets HEAD is complete, since a module release
 # has no files to upload: the script creates nothing and says to finalize it. A
 # published release, or a draft for another commit, stops the script.

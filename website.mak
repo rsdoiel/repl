@@ -22,7 +22,7 @@ PANDOC = $(shell which pandoc)
 PAGE_ORDER = README.md INSTALL.md CHANGES.md about.md
 
 # Internal notes stay unpublished. index.md is a copy of README.md.
-NO_PUBLISH = TODO.md index.md
+NO_PUBLISH = TODO.md SPEC.md index.md
 
 MD_PAGES = $(filter-out $(NO_PUBLISH),$(shell ls -1 *.md))
 

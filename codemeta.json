@@ -24,7 +24,10 @@
     "Go >= 1.27.5"
   ],
   "softwareRequirements": [
-    "Go >= 1.27.5"
+    "Go >= 1.27.5",
+    "charm.land/bubbletea/v2 >= 2.4.2",
+    "github.com/charmbracelet/colorprofile >= 0.4.3",
+    "github.com/charmbracelet/x/ansi >= 0.12.0"
   ],
   "keywords": [
     "repl",
@@ -37,5 +40,6 @@
     "Pandoc >= 3.1",
     "GNU Make >= 3"
   ],
-  "releaseNotes": "First release of repl. A full screen REPL built on Bubble Tea v2 with an input line and scrolling output, commands that can be paused, cancelled and aborted, external programs, rebindable keys, selection and copy by mouse or keyboard, themes, and actions run from mouse gestures or an action bar. Not yet included: history, completion, multi-line editing, asking for input during a command and syntax highlighting. Tested on Linux only; macOS, Windows and touch screens are to be tried for v0.0.2."
+  "releaseNotes": "First release of repl. A full screen REPL built on Bubble Tea v2 with an input line and scrolling output, commands that can be paused, cancelled and aborted, external programs, rebindable keys, selection and copy by mouse or keyboard, themes, and actions run from mouse gestures or an action bar. Not yet included: history, completion, multi-line editing, asking for input during a command and syntax highlighting. Tested on Linux only; macOS, Windows and touch screens are to be tried for v0.0.2.",
+  "datePublished": "2026-12-31"
 }

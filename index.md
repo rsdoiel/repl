@@ -2,7 +2,8 @@
 
 A Go module for creating and running REPL interfaces in a terminal, with keyboard and mouse input
 
-**Status: concept.** What works: a full screen with an output viewer above an
+**Status: work in progress.** To add it to your project see
+[INSTALL.md](INSTALL.md). What works: a full screen with an output viewer above an
 input line, a handler for each line, key bindings, pause, cancel and abort,
 themes, selecting and copying, and actions on words in the output. It has been
 tried on Linux, not yet on macOS, Windows or a touch device.

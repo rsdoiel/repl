@@ -22,7 +22,7 @@ keywords:
   - text user interface
   - mouse
 
-
+date_released: 2026-12-31
 ---
 
 About this software
@@ -57,6 +57,9 @@ A Go module for creating and running REPL interfaces in a terminal, with keyboar
 ## Software Requirements
 
 - Go >= 1.27.5
+- charm.land/bubbletea/v2 >= 2.4.2
+- github.com/charmbracelet/colorprofile >= 0.4.3
+- github.com/charmbracelet/x/ansi >= 0.12.0
 
 
 ## Software Suggestions

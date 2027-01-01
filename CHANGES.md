@@ -1,6 +1,6 @@
 # Change log
 
-## v0.0.1, not yet released
+## v0.0.1, 2026-12-31
 
 First release. A module for full screen REPLs in a terminal, built on Bubble
 Tea v2.

@@ -4,12 +4,12 @@ Release script for the repl Go module on GitHub using gh CLI.
 A module release is a tag and release notes; there are no binaries to upload.
 
 .DESCRIPTION
-The release is made from the commit HEAD (workspace DR-0012). The script commits
+The release is made from the commit HEAD. The script commits
 and pushes nothing: it stops unless tracked files are committed and HEAD is the
 tip of its branch on origin, and it creates the draft with --target HEAD. GitHub
 makes the tag, on that commit, when you finalize the draft.
 
-Running it again after an interruption is safe (workspace DR-0013). A draft for
+Running it again after an interruption is safe. A draft for
 the tag that already exists and targets HEAD is complete, since a module release
 has no files to upload: the script creates nothing and says to finalize it. A
 published release, or a draft for another commit, stops the script.
@@ -40,7 +40,7 @@ function Invoke-Release {
     Get-Content release_notes.tmp | Out-Host
 
     # The release is built from one known commit: tracked files are committed
-    # and HEAD is the tip of its branch on origin (DR-0012). Done with git, since
+    # and HEAD is the tip of its branch on origin. Done with git, since
     # Windows may not have make.
     $failed = $false
     if (git status --porcelain --untracked-files=no) {

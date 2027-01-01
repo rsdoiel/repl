@@ -1,4 +1,4 @@
-// Spike (a) of PL-0001: can text be drawn into an Ultraviolet cell buffer and
+// Spike (a): can text be drawn into an Ultraviolet cell buffer and
 // read back for selection? Throwaway code. Run: go test -v ./cellbuf
 package cellbuf
 

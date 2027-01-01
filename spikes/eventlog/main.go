@@ -1,4 +1,4 @@
-// Spike (b) of PL-0001: record what a terminal or touch device really sends.
+// Spike (b): record what a terminal or touch device really sends.
 // Throwaway code.
 //
 //	go run ./eventlog LABEL     # e.g. LABEL = tablet-termius
