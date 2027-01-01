@@ -173,6 +173,15 @@ it.
 
 ## Try it
 
+[cmd/example](cmd/example/main.go) is the smallest useful program: a `Line`
+handler and one action.
+
+```
+go run ./cmd/example
+```
+
+`repldemo` shows more of what the module does.
+
 ```
 go run ./cmd/repldemo
 ```
