@@ -135,3 +135,33 @@ func TestBindFromAHandler(t *testing.T) {
 		t.Error("removed binding still runs")
 	}
 }
+
+// A modified character is not text, so a global binding runs from either viewer.
+func TestModifiedCharactersWorkInEveryViewer(t *testing.T) {
+	for _, tc := range []struct {
+		key string
+		mod tea.KeyMod
+	}{{"alt+x", tea.ModAlt}, {"super+x", tea.ModSuper}} {
+		t.Run(tc.key, func(t *testing.T) {
+			x := newHarness(t, 40, 10)
+			ran := 0
+			x.r.Bind(tc.key, Run(func(context.Context, *Session) error {
+				ran++
+				return nil
+			}))
+			press := func(want int) {
+				x.key('x', tc.mod)
+				x.pump(x.idle)
+				if ran != want {
+					t.Fatalf("ran %d times, want %d", ran, want)
+				}
+			}
+			press(1) // input focused
+			if got := x.rows()[9]; got != ">" && got != "> " {
+				t.Errorf("input row = %q, want an empty line", got)
+			}
+			x.key(tea.KeyTab, tea.ModShift)
+			press(2) // output focused
+		})
+	}
+}

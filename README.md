@@ -27,7 +27,8 @@ By default Shift+Tab moves the focus between the viewers, PgUp and PgDn scroll
 the output and Ctrl+D on an empty input line quits. A click also moves the focus
 and the mouse wheel scrolls; those two cannot be rebound yet.
 
-While a command runs:
+One command runs at a time; until it ends, keys bound with `repl.Run` do
+nothing. While a command runs:
 
 | Key | Command | Effect |
 |-----|---------|--------|
