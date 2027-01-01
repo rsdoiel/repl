@@ -17,6 +17,8 @@
 
 ## For harvey
 
+- [ ] A registry of named commands, with a prefix the application chooses (harvey: `/`), usable
+  without the full screen so a shell and scripts can dispatch through it. `wil` shares it.
 - [ ] Command history.
 - [ ] Completion.
 - [ ] Let a running command ask for input.
