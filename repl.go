@@ -12,8 +12,8 @@
 //
 // A new Repl has default key bindings, which Bind and Unbind change or remove.
 // By default Shift+Tab moves the focus between the viewers, PgUp and PgDn
-// scroll the output and Ctrl+D on an empty input line quits. A click also moves
-// the focus and the wheel also scrolls.
+// scroll the output and Ctrl+D on an empty input line quits. A left click also
+// moves the focus and the wheel also scrolls.
 //
 // Output is selected by dragging, or from the keyboard: with the output focused
 // the arrows, Home and End move a cursor and Shift with them selects.
@@ -28,7 +28,8 @@
 //
 // A double click or double tap on a word, or releasing a drag, opens a bar of
 // actions beside the selection, as does Space while the output has the focus.
-// Click a button, or move to it with Left and Right and press Enter. Esc closes
+// Click a button, or move to it with Left and Right and press Enter; the focus
+// then goes back to where it was before the bar opened. Esc closes
 // the bar; so do other keys, clicks and the wheel, which then do what they
 // usually do.
 //
@@ -137,7 +138,10 @@ type Repl struct {
 	// pointing is set while a command runs for a mouse gesture.
 	pointing bool
 	bar      *actionBar // nil when closed
-	theme    Theme
+	// back is where the focus was before the bar was opened; pressing a button
+	// returns it there.
+	back  Viewer
+	theme Theme
 
 	mu      sync.Mutex
 	pending []event

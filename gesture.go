@@ -67,7 +67,7 @@ func (r *Repl) bound(name string) (Command, bool) {
 // starts a selection. Only the left button moves the focus to the output, and
 // not when it is held with a modifier that makes it a gesture.
 func (r *Repl) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
-	last := r.last
+	last, open := r.last, r.barShown()
 	r.last = lastClick{}
 	if r.barShown() {
 		if cmd, used := r.barClick(msg); used {
@@ -91,6 +91,10 @@ func (r *Repl) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 		if _, ok := r.bound(name); !ok || name != gestureDouble {
 			r.last = lastClick{msg.X, msg.Y, now}
 		}
+	}
+	// An open bar already moved the focus, as did the first click of a double.
+	if !open && name != gestureDouble {
+		r.back = r.focus
 	}
 	c, ok := r.bound(name)
 	if msg.Button == tea.MouseLeft && (!ok || msg.Mod == 0) {

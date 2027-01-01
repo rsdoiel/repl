@@ -29,6 +29,9 @@ type button struct {
 // double). From a key, with nothing selected and the output focused, it takes
 // the word at the output cursor and highlights the first button.
 var ShowActions = Command{func(r *Repl) tea.Cmd {
+	if !r.pointing && !r.barShown() {
+		r.back = r.focus
+	}
 	if !r.pointing && r.out.selectedText() == "" && r.focus == Viewer(r.out) && r.out.count() > 0 {
 		r.out.selectWord(r.out.cursorPoint())
 	}
@@ -73,13 +76,14 @@ func (r *Repl) moveBar(n int) {
 	}
 }
 
-// pressButton does a button's action on the selection and closes the bar. One
-// that cannot be done now leaves the bar open.
+// pressButton does a button's action on the selection, closes the bar and puts
+// the focus back. One that cannot be done now leaves both as they are.
 func (r *Repl) pressButton(name string) tea.Cmd {
 	if !r.enabled(name) {
 		return nil
 	}
 	r.bar = nil
+	r.setFocus(r.back)
 	return r.invoke(name, r.out.selectedText())
 }
 

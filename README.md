@@ -161,7 +161,9 @@ it when there is no room. It opens on releasing a drag, on a double click or
 double tap, and on Space while the output has the focus (on the selection, or
 the word at the output cursor).
 
-Click a button, or move to it with Left and Right and press Enter. A bar opened
+Click a button, or move to it with Left and Right and press Enter. The focus
+then goes back to where it was before the bar opened, so after a double click
+from the input line you can carry on typing. A bar opened
 by the mouse highlights nothing until Left or Right is pressed, so Enter still
 copies. Esc closes the bar. Any other key, a click elsewhere or the wheel closes
 it and then does what it usually does. A click beside or between the buttons, on
