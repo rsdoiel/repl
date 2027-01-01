@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+	<head>
+		<title>repl</title>
+		<dateModified>Thu, 31 Dec 2026 23:32:51 -0800</dateModified>
+	</head>
+	<body>
+		<outline text="Pages">
+			<outline text="repl" url="https://rsdoiel.github.io/repl/index.md"></outline>
+			<outline text="Installing repl" url="https://rsdoiel.github.io/repl/INSTALL.md"></outline>
+			<outline text="Change log" url="https://rsdoiel.github.io/repl/CHANGES.md"></outline>
+			<outline text="About repl" url="https://rsdoiel.github.io/repl/about.md"></outline>
+		</outline>
+	</body>
+</opml>

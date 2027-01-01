@@ -12,7 +12,13 @@ authors:
 
 
 repository-code: "https://github.com/rsdoiel/repl"
-version: 0.0.0
+version: 0.0.1
 
 
 license-url: "https://www.gnu.org/licenses/agpl-3.0.txt"
+keywords:
+  - repl
+  - terminal
+  - text user interface
+  - mouse
+

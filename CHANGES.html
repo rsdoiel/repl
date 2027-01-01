@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Change log — repl</title>
+    <link rel="alternate" type="text/markdown" href="CHANGES.md">
+    <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a href="#main-content" class="visually-hidden">skip to main content</a>
+<nav>
+<ul>
+    <li><a href="index.html">Home</a></li>
+    <li><a href="LICENSE">LICENSE</a></li>
+    <li><a href="INSTALL.html">Install</a></li>
+    <li><a href="CHANGES.html">Changes</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="https://pkg.go.dev/github.com/rsdoiel/repl">Go package docs</a></li>
+    <li><a href="https://github.com/rsdoiel/repl">Code Repository</a></li>
+</ul>
+</nav>
+<section id="main-content">
+<h1 id="change-log">Change log</h1>
+<h2 id="v0.0.1-not-yet-released">v0.0.1, not yet released</h2>
+<p>First release. A module for full screen REPLs in a terminal, built on
+Bubble Tea v2.</p>
+<ul>
+<li>An input line and scrolling output, with a <code>Line</code> handler
+for what is typed.</li>
+<li>Commands run in their own goroutine and can be paused, cancelled and
+aborted.</li>
+<li><code>Session.Exec</code> runs an external program and shows what it
+writes.</li>
+<li>Keys and mouse gestures are rebindable.</li>
+<li>Selection and copy by mouse or keyboard.</li>
+<li>Themes, also readable as CSS.</li>
+<li>Actions, run from mouse gestures or an action bar.</li>
+</ul>
+<p>Not yet included: history, completion, multi-line editing, asking for
+input during a command and syntax highlighting. Tested on Linux
+only.</p>
+</section>
+<footer>
+<p>repl. This page is also published as <a href="CHANGES.md">Markdown</a>.</p>
+</footer>
+</body>
+</html>
