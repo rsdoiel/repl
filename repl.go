@@ -23,7 +23,8 @@
 //
 // A middle click or Ctrl+click on the output runs the word under the pointer,
 // or the selection if the click is inside it: by default the Line handler is
-// given it, as if typed. Action adds to what can be done with such text.
+// given it, as if typed. The focus stays where it was, so you can carry on
+// typing. Action adds to what can be done with such text.
 //
 // While a command runs, Esc pauses it at its next Session.Checkpoint (and
 // resumes it), Ctrl+C cancels its context, and Ctrl+\ aborts it: the Repl stops
@@ -127,7 +128,9 @@ type Repl struct {
 	clip    string // the text last copied
 	now     func() time.Time
 	last    lastClick
-	theme   Theme
+	// pointing is set while a command runs for a mouse gesture.
+	pointing bool
+	theme    Theme
 
 	mu      sync.Mutex
 	pending []event

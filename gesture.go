@@ -26,11 +26,12 @@ type lastClick struct {
 	at       time.Time
 }
 
-// RunWord does the Run action on the selection. With nothing selected and the
-// output focused, it takes the word at the output cursor (middle, ctrl+click).
+// RunWord does the Run action on the selection (middle, ctrl+click). From a
+// key, with nothing selected and the output focused, it takes the word at the
+// output cursor.
 var RunWord = Command{func(r *Repl) tea.Cmd {
 	text := r.out.selectedText()
-	if text == "" && r.focus == Viewer(r.out) {
+	if text == "" && !r.pointing && r.focus == Viewer(r.out) {
 		text = r.out.cursorWord()
 	}
 	return r.invoke(actionRun, text)
@@ -61,8 +62,10 @@ func (r *Repl) bound(name string) (Command, bool) {
 	return c, ok
 }
 
-// mouseClick focuses the viewer clicked in. In the output it then runs the
-// command of a gesture on what was clicked, or else starts a selection.
+// mouseClick handles a button press. On the input line it focuses the input. In
+// the output it runs the command of a gesture on what was clicked, or else
+// starts a selection. Only the left button moves the focus to the output, and
+// not when it is held with a modifier that makes it a gesture.
 func (r *Repl) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 	last := r.last
 	r.last = lastClick{}
@@ -73,7 +76,6 @@ func (r *Repl) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 		}
 		return nil
 	}
-	r.setFocus(r.out)
 	name := gestureName(msg)
 	if msg.Button == tea.MouseLeft && msg.Mod == 0 {
 		now := r.now()
@@ -84,8 +86,14 @@ func (r *Repl) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 			r.last = lastClick{msg.X, msg.Y, now}
 		}
 	}
-	if c, ok := r.bound(name); ok {
+	c, ok := r.bound(name)
+	if msg.Button == tea.MouseLeft && (!ok || msg.Mod == 0) {
+		r.setFocus(r.out)
+	}
+	if ok {
 		r.out.target(msg.X, msg.Y)
+		r.pointing = true
+		defer func() { r.pointing = false }()
 		return c.do(r)
 	}
 	if msg.Button == tea.MouseLeft {

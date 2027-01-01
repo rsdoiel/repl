@@ -242,3 +242,48 @@ func TestGestureRunShowsTheWord(t *testing.T) {
 		t.Errorf("screen:\n%s", x.screen())
 	}
 }
+
+func TestClickOnNoWordIgnoresTheCursorWord(t *testing.T) {
+	x, got := words(t, 40, 10, "see it")
+	x.click(1, 0)
+	x.release(1, 0) // the output cursor is on "see"
+	x.middle(20, 0)
+	if s := ranWith(x, got); s != "" {
+		t.Errorf("ran %q", s)
+	}
+}
+
+func TestGesturesLeaveTheFocus(t *testing.T) {
+	x, got := words(t, 40, 10, "see it")
+	x.r.Unbind("ctrl+click")
+	x.r.Bind("ctrl+click", RunWord)
+	for name, click := range map[string]func(){
+		"middle":         func() { x.middle(1, 0) },
+		"ctrl+click":     func() { x.press(1, 0, tea.MouseLeft, tea.ModCtrl) },
+		"unbound right":  func() { x.press(1, 0, tea.MouseRight, 0) },
+		"ctrl+middle":    func() { x.press(1, 0, tea.MouseMiddle, tea.ModCtrl) },
+		"on blank space": func() { x.middle(20, 0) },
+	} {
+		for _, focus := range []Viewer{x.r.in, x.r.out} {
+			x.r.setFocus(focus)
+			click()
+			ranWith(x, got)
+			for len(got) > 0 {
+				<-got
+			}
+			if x.r.focus != focus {
+				t.Errorf("%s moved the focus", name)
+			}
+		}
+	}
+}
+
+func TestLeftClicksStillTakeTheFocus(t *testing.T) {
+	for name, mod := range map[string]tea.KeyMod{"plain": 0, "unbound alt": tea.ModAlt, "shift": tea.ModShift} {
+		x, _ := words(t, 40, 10, "see it")
+		x.press(1, 0, tea.MouseLeft, mod)
+		if x.r.focus != Viewer(x.r.out) {
+			t.Errorf("%s left click did not focus the output", name)
+		}
+	}
+}
