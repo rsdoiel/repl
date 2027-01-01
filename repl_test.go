@@ -299,21 +299,21 @@ func TestFocus(t *testing.T) {
 		t.Fatalf("up with input focused scrolled: %q", x.top())
 	}
 	x.key(tea.KeyTab, tea.ModShift)
-	x.key(tea.KeyUp, 0)
-	if x.top() != "line 25" || x.r.View().Cursor != nil {
-		t.Errorf("output focus: top %q, cursor %+v", x.top(), x.r.View().Cursor)
+	x.key(tea.KeyUp, 0) // moves the cursor, which has room
+	if c := x.r.View().Cursor; x.top() != "line 26" || c == nil || c.Y != 3 {
+		t.Errorf("output focus: top %q, cursor %+v", x.top(), c)
 	}
 	x.typ("z")
-	x.key(tea.KeyHome, 0)
+	x.key(tea.KeyHome, tea.ModCtrl)
 	if x.top() != "line 1" || strings.Contains(x.screen(), "z") {
 		t.Errorf("home: %q", x.screen())
 	}
 	x.send(tea.MouseClickMsg{Button: tea.MouseLeft, Y: 5})
-	if x.r.View().Cursor == nil {
+	if c := x.r.View().Cursor; c == nil || c.Y != 5 {
 		t.Error("click on input did not focus it")
 	}
 	x.send(tea.MouseClickMsg{Button: tea.MouseLeft, Y: 1})
-	if x.r.View().Cursor != nil {
+	if c := x.r.View().Cursor; c == nil || c.Y != 1 {
 		t.Error("click on output did not focus it")
 	}
 }

@@ -43,6 +43,14 @@ type outputViewer struct {
 	sel     selection
 	// resume is set while a selection has stopped the view following.
 	resume bool
+	// cur is the keyboard cursor. Until it is placed it stays at the end of
+	// the newest output.
+	cur    point
+	placed bool
+	// goal is the column that moving up and down aims for, while sticky is
+	// set. kept says the last movement used it.
+	goal         int
+	sticky, kept bool
 }
 
 var _ Viewer = (*outputViewer)(nil)
@@ -290,11 +298,22 @@ func (v *outputViewer) SetSize(width, height int) {
 	v.height = height
 }
 
-func (v *outputViewer) SetFocus(focused bool) { v.focused = focused }
+func (v *outputViewer) SetFocus(focused bool) {
+	switch {
+	case focused && !v.focused:
+		v.placed, v.sticky = v.sel.active, false
+	case !focused && !v.sel.active:
+		v.release()
+	}
+	v.focused = focused
+}
 
 func (v *outputViewer) page() int { return max(v.height-1, 1) }
-func (v *outputViewer) toTop()    { v.top, v.follow, v.resume = position{v.first, 0}, false, false }
-func (v *outputViewer) toBottom() { v.follow, v.resume = true, false }
+func (v *outputViewer) toTop() {
+	v.top, v.follow, v.resume = position{v.first, 0}, false, false
+	v.cur, v.placed, v.sticky = point{v.first, 0}, true, false
+}
+func (v *outputViewer) toBottom() { v.follow, v.resume, v.placed, v.sticky = true, false, false, false }
 
 // Update handles the wheel; keys reach the output through bindings.
 func (v *outputViewer) Update(msg tea.Msg) tea.Cmd {
@@ -325,4 +344,23 @@ func (v *outputViewer) View() string {
 	return strings.Join(shown, "\n")
 }
 
-func (v *outputViewer) Cursor() *tea.Cursor { return nil }
+func (v *outputViewer) Cursor() *tea.Cursor {
+	if !v.focused || v.width <= 0 || v.height <= 0 {
+		return nil
+	}
+	if v.count() == 0 {
+		return outputCursor(0, 0)
+	}
+	row, col := v.screenRow(v.cursorPoint())
+	if row < 0 || row >= v.height {
+		return nil // a selection's end has been scrolled away
+	}
+	return outputCursor(min(col, v.width-1), row)
+}
+
+// outputCursor is a steady underline, to tell it from the input line's.
+func outputCursor(col, row int) *tea.Cursor {
+	c := tea.NewCursor(col, row)
+	c.Shape, c.Blink = tea.CursorUnderline, false
+	return c
+}

@@ -168,6 +168,7 @@ func (v *outputViewer) click(col, row int) {
 	v.deselect()
 	v.hold()
 	s := v.at(col, row)
+	v.cur, v.placed, v.sticky = s.from, true, false
 	v.sel = selection{anchor: s, head: s, dragging: true, clickCol: col, clickRow: row}
 }
 
@@ -182,6 +183,11 @@ func (v *outputViewer) drag(col, row int) {
 	}
 	v.sel.active = true
 	v.sel.head = v.at(col, row)
+	if v.sel.head.from.before(v.sel.anchor.from) {
+		v.cur = v.sel.head.from
+	} else {
+		v.cur = v.sel.head.to
+	}
 }
 
 func (v *outputViewer) drop() {
@@ -209,6 +215,10 @@ func (v *outputViewer) locate(p point) (position, int) {
 // vertical is p moved up (-1) or down (1) one row, keeping the column.
 func (v *outputViewer) vertical(p point, n int) point {
 	at, col := v.locate(p)
+	if v.sticky {
+		col = v.goal
+	}
+	v.goal, v.kept = col, true
 	i := at.line - v.first
 	switch {
 	case n < 0 && at.row > 0:
@@ -270,8 +280,78 @@ func (v *outputViewer) newest() point {
 	return v.at(v.width, 0).to
 }
 
-// extendBy moves the free end of the selection, starting one if there is none,
-// and scrolls to show it.
+// screenRow is the row of the view a point is on, negative above it and height
+// or more below, and its column.
+func (v *outputViewer) screenRow(p point) (int, int) {
+	at, col := v.locate(p)
+	top := v.start()
+	if at.before(top) {
+		return -1, col
+	}
+	row := at.row - top.row
+	for i := top.line; i < at.line; i++ {
+		row += len(v.rows(i - v.first))
+	}
+	return row, col
+}
+
+// cursorPoint is where the keyboard cursor is. With nothing selected it is kept
+// in the view when that is scrolled.
+func (v *outputViewer) cursorPoint() point {
+	switch {
+	case v.count() == 0 || v.width <= 0 || v.height <= 0:
+		return point{v.first, 0}
+	case v.sel.active:
+		return v.clamp(v.cur)
+	case !v.placed:
+		return v.newest()
+	}
+	p := v.clamp(v.cur)
+	switch row, col := v.screenRow(p); {
+	case row < 0:
+		return v.at(col, 0).from
+	case row >= v.height:
+		return v.at(col, v.height-1).from
+	}
+	return p
+}
+
+// setCursor puts the cursor at p and scrolls to show it.
+func (v *outputViewer) setCursor(p point) {
+	v.cur, v.placed = p, true
+	row, _ := v.screenRow(p)
+	if row < 0 {
+		v.top, _ = v.locate(p)
+		v.follow = false
+		return
+	}
+	for ; row >= v.height; row-- {
+		v.step(1)
+	}
+}
+
+// moveBy moves the cursor, dropping any selection.
+func (v *outputViewer) moveBy(move func(point) point) {
+	if v.count() == 0 || v.width <= 0 || v.height <= 0 {
+		return
+	}
+	p := v.cursorPoint()
+	v.sel = selection{}
+	v.hold()
+	v.setCursor(v.travel(move, p))
+}
+
+// travel applies a movement, and remembers the column only after moving up or
+// down.
+func (v *outputViewer) travel(move func(point) point, p point) point {
+	v.kept = false
+	p = move(p)
+	v.sticky = v.kept
+	return p
+}
+
+// extendBy moves the free end of the selection, starting one at the cursor if
+// there is none.
 func (v *outputViewer) extendBy(move func(point) point) {
 	if v.count() == 0 || v.width <= 0 || v.height <= 0 {
 		return
@@ -279,7 +359,7 @@ func (v *outputViewer) extendBy(move func(point) point) {
 	var anchor, head point
 	switch s := v.sel; {
 	case !s.active:
-		anchor = v.newest()
+		anchor = v.cursorPoint()
 		head = anchor
 	case s.head.from.before(s.anchor.from):
 		anchor, head = s.anchor.to, s.head.from
@@ -287,23 +367,9 @@ func (v *outputViewer) extendBy(move func(point) point) {
 		anchor, head = s.anchor.from, s.head.to
 	}
 	v.hold()
-	head = move(v.clamp(head))
+	head = v.travel(move, v.clamp(head))
 	v.sel = selection{active: true, anchor: caret(anchor), head: caret(head)}
-
-	row, _ := v.locate(head)
-	top := v.start()
-	if row.before(top) {
-		v.top, v.follow = row, false
-		return
-	}
-	// Rows from the top of the view down to the head.
-	below := row.row - top.row
-	for i := top.line; i < row.line; i++ {
-		below += len(v.rows(i - v.first))
-	}
-	for ; below >= v.height; below-- {
-		v.step(1)
-	}
+	v.setCursor(head)
 }
 
 // highlight draws row, which begins at offset base, with [from, to) reversed.
@@ -375,8 +441,40 @@ func (r *Repl) copySelection() tea.Cmd {
 	return tea.SetClipboard(text)
 }
 
-func extend(move func(*outputViewer, point) point) Command {
+// motion is a way the cursor can go.
+type motion func(*outputViewer, point) point
+
+func move(m motion) Command {
 	return simple(func(r *Repl) {
-		r.out.extendBy(func(p point) point { return move(r.out, p) })
+		r.out.moveBy(func(p point) point { return m(r.out, p) })
 	})
+}
+
+func extend(m motion) Command {
+	return simple(func(r *Repl) {
+		r.out.extendBy(func(p point) point { return m(r.out, p) })
+	})
+}
+
+func toLeft(v *outputViewer, p point) point  { return v.adjacent(p, -1) }
+func toRight(v *outputViewer, p point) point { return v.adjacent(p, 1) }
+func toAbove(v *outputViewer, p point) point { return v.vertical(p, -1) }
+func toBelow(v *outputViewer, p point) point { return v.vertical(p, 1) }
+
+func toRowStart(v *outputViewer, p point) point {
+	row, _ := v.locate(p)
+	return point{p.line, rowStart(v.rows(p.line-v.first), row.row)}
+}
+
+func toRowEnd(v *outputViewer, p point) point {
+	row, _ := v.locate(p)
+	rows := v.rows(p.line - v.first)
+	return point{p.line, rowStart(rows, row.row) + len(ansi.Strip(rows[row.row]))}
+}
+
+func toTop(v *outputViewer, _ point) point { return point{v.first, 0} }
+
+func toBottom(v *outputViewer, _ point) point {
+	last := v.count() - 1
+	return point{v.first + last, len(v.plain(last))}
 }

@@ -37,7 +37,9 @@ EXIT STATUS
 
   Shift+Tab   move between the input line and the output
   PgUp, PgDn  scroll
-  drag        select output (or Shift+arrows with the output focused)
+  drag        select output
+  arrows      move the cursor in the output; with Shift, select
+  Home, End   oldest and newest output (Ctrl+A, Ctrl+E: the row)
   Enter       copy the selection, with the output focused
   Ctrl+Y      paste what was copied
   Ctrl+G      a key bound by this program

@@ -29,11 +29,11 @@ func TestDefaultBindingCanBeMoved(t *testing.T) {
 	x.r.Unbind("shift+tab")
 	x.r.Bind("f6", FocusNext)
 	x.key(tea.KeyTab, tea.ModShift)
-	if x.r.View().Cursor == nil {
+	if x.r.View().Cursor.Y != 5 {
 		t.Fatal("shift+tab still moves the focus")
 	}
 	x.key(tea.KeyF6, 0)
-	if x.r.View().Cursor != nil {
+	if x.r.View().Cursor.Y == 5 {
 		t.Fatal("f6 did not move the focus")
 	}
 	x.r.Bind("ctrl+q", Quit)

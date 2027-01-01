@@ -4,7 +4,6 @@ import (
 	"context"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 )
 
 /** Scope names the viewer a binding belongs to.
@@ -112,25 +111,47 @@ var (
 		r.out.deselect()
 		r.in.Update(tea.PasteMsg{Content: r.clip})
 	})
+	// MoveLeft moves the output cursor back a character (Output: left).
+	MoveLeft = move(toLeft)
+	// MoveRight moves it forward a character (Output: right).
+	MoveRight = move(toRight)
+	// MoveUp moves it up a row (Output: up).
+	MoveUp = move(toAbove)
+	// MoveDown moves it down a row (Output: down).
+	MoveDown = move(toBelow)
+	// MoveTop moves it to the start of the oldest output (Output: home,
+	// ctrl+home).
+	MoveTop = simple(func(r *Repl) {
+		r.out.sel = selection{}
+		r.out.toTop()
+	})
+	// MoveBottom moves it to the end of the newest output, and follows what
+	// comes (Output: end, ctrl+end).
+	MoveBottom = simple(func(r *Repl) {
+		r.out.sel = selection{}
+		r.out.toBottom()
+	})
+	// SelectTop extends the selection to the oldest output (Output:
+	// shift+home).
+	SelectTop = extend(toTop)
+	// SelectBottom extends it to the newest output (Output: shift+end).
+	SelectBottom = extend(toBottom)
+	// MoveStart moves it to the start of the row (Output: ctrl+a).
+	MoveStart = move(toRowStart)
+	// MoveEnd moves it to the end of the row (Output: ctrl+e).
+	MoveEnd = move(toRowEnd)
 	// SelectLeft extends the selection back a character (Output: shift+left).
-	SelectLeft = extend(func(v *outputViewer, p point) point { return v.adjacent(p, -1) })
+	SelectLeft = extend(toLeft)
 	// SelectRight extends it forward a character (Output: shift+right).
-	SelectRight = extend(func(v *outputViewer, p point) point { return v.adjacent(p, 1) })
+	SelectRight = extend(toRight)
 	// SelectUp extends it up a row (Output: shift+up).
-	SelectUp = extend(func(v *outputViewer, p point) point { return v.vertical(p, -1) })
+	SelectUp = extend(toAbove)
 	// SelectDown extends it down a row (Output: shift+down).
-	SelectDown = extend(func(v *outputViewer, p point) point { return v.vertical(p, 1) })
-	// SelectStart extends it to the start of the row (Output: shift+home).
-	SelectStart = extend(func(v *outputViewer, p point) point {
-		row, _ := v.locate(p)
-		return point{p.line, rowStart(v.rows(p.line-v.first), row.row)}
-	})
-	// SelectEnd extends it to the end of the row (Output: shift+end).
-	SelectEnd = extend(func(v *outputViewer, p point) point {
-		row, _ := v.locate(p)
-		rows := v.rows(p.line - v.first)
-		return point{p.line, rowStart(rows, row.row) + len(ansi.Strip(rows[row.row]))}
-	})
+	SelectDown = extend(toBelow)
+	// SelectStart extends it to the start of the row. It has no default key.
+	SelectStart = extend(toRowStart)
+	// SelectEnd extends it to the end of the row. It has no default key.
+	SelectEnd = extend(toRowEnd)
 	// FocusNext moves the focus to the other viewer (shift+tab).
 	FocusNext = simple((*Repl).focusNext)
 
@@ -159,13 +180,13 @@ var (
 	PageUp = scroll(func(v *outputViewer) { v.scroll(-v.page()) })
 	// PageDown shows newer output (pgdown).
 	PageDown = scroll(func(v *outputViewer) { v.scroll(v.page()) })
-	// ScrollUp moves back one row (Output: up).
+	// ScrollUp moves back one row. It has no default key.
 	ScrollUp = scroll(func(v *outputViewer) { v.scroll(-1) })
-	// ScrollDown moves forward one row (Output: down).
+	// ScrollDown moves forward one row. It has no default key.
 	ScrollDown = scroll(func(v *outputViewer) { v.scroll(1) })
-	// ScrollTop shows the oldest output (Output: home).
+	// ScrollTop shows the oldest output. It has no default key.
 	ScrollTop = scroll((*outputViewer).toTop)
-	// ScrollBottom follows the newest output (Output: end).
+	// ScrollBottom follows the newest output. It has no default key.
 	ScrollBottom = scroll((*outputViewer).toBottom)
 )
 
@@ -202,12 +223,15 @@ func defaultBindings() bindings {
 			"ctrl+w": DeleteWord, "ctrl+u": DeleteToStart, "ctrl+k": DeleteToEnd,
 		},
 		Output: {
-			"up": ScrollUp, "down": ScrollDown,
-			"home": ScrollTop, "end": ScrollBottom,
+			"left": MoveLeft, "right": MoveRight,
+			"up": MoveUp, "down": MoveDown,
+			"home": MoveTop, "end": MoveBottom,
+			"ctrl+a": MoveStart, "ctrl+e": MoveEnd,
+			"ctrl+home": MoveTop, "ctrl+end": MoveBottom,
 			"enter":      Copy,
 			"shift+left": SelectLeft, "shift+right": SelectRight,
 			"shift+up": SelectUp, "shift+down": SelectDown,
-			"shift+home": SelectStart, "shift+end": SelectEnd,
+			"shift+home": SelectTop, "shift+end": SelectBottom,
 		},
 	} {
 		for key, c := range keys {

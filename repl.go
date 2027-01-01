@@ -15,8 +15,9 @@
 // scroll the output and Ctrl+D on an empty input line quits. A click also moves
 // the focus and the wheel also scrolls.
 //
-// Output is selected by dragging, or with Shift and the arrows, Home and End
-// while the output has the focus. With text selected Ctrl+C copies it, as does
+// Output is selected by dragging, or from the keyboard: with the output focused
+// the arrows, Home and End move a cursor and Shift with them selects.
+// Home and End go to the oldest and newest output. With text selected Ctrl+C copies it, as does
 // Enter while the output has the focus, and
 // Ctrl+Y puts the last copy in the input line.
 //
@@ -319,7 +320,9 @@ func (r *Repl) View() tea.View {
 	v.MouseMode = tea.MouseModeCellMotion
 	if len(rows) > 0 {
 		if c := r.focus.Cursor(); c != nil {
-			c.Y += r.height - 1
+			if r.focus == Viewer(r.in) {
+				c.Y += r.height - 1
+			}
 			v.Cursor = c
 		}
 	}

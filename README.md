@@ -45,8 +45,12 @@ it and abort kills it (on Windows cancel kills it too). Pause does not stop it.
 
 ## Selecting and copying
 
-Drag over the output to select, or move the focus to it and use Shift with the
-arrows, Home and End. Ctrl+C copies the selection and drops it; press it again
+Drag over the output to select, or move the focus to it. A cursor appears at the
+end of the newest line, a steady underline to tell it from the input line's
+cursor; the arrows move it, remembering the column when moving up and
+down. Home and End go to the oldest and newest output, Ctrl+A and Ctrl+E to the
+start and end of the row. Shift with the arrows, Home or End selects. PgUp and
+PgDn scroll by pages. Ctrl+C copies the selection and drops it; press it again
 to cancel a running command. While the output has the focus, as it does after
 a drag, Enter copies too, for where Ctrl+C does not reach the program. Ctrl+Y puts the last copy in the input line.
 
