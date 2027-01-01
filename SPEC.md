@@ -44,6 +44,10 @@ repository, or a person who checks it by reading.
   Proof: test `TestLineHandlerReceivesLineAndOutputIsShown`
 - R-007: While a command runs, Enter MUST NOT start another and MUST keep the typed text.
   Proof: test `TestOneCommandAtATime`
+- R-043: While the application says an input is not complete, Enter MUST add a newline at the cursor and MUST NOT send it.
+  Proof: test `TestEnterContinuesAnIncompleteInput`
+  Proof: test `TestContinuingInsertsAtTheCursor`
+  Proof: test `TestIncompleteInputWhileACommandRuns`
 - R-008: Pasted newlines MUST be kept in the input line.
   Proof: test `TestPasteKeepsNewlines`
 - R-009: The focused viewer MUST get the keys: Shift+Tab or a left click moves the focus.

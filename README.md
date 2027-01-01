@@ -47,6 +47,19 @@ through `Repl.Output`, which belong to no command and are never dropped.
 `Session.Exec` runs an external program and shows its output. Cancel interrupts
 it and abort kills it (on Windows cancel kills it too). Pause does not stop it.
 
+## Input over more than one line
+
+The application can say whether an input is whole:
+
+```go
+r.Complete(func(line string) bool {
+	return !strings.HasSuffix(line, `\`)
+})
+```
+
+While the answer is no, Enter puts a newline at the cursor and sends nothing.
+The input stays on one row, where a newline shows as `⏎`.
+
 ## Colours and cursors
 
 A `repl.Theme` sets the text and background colours, the selection colours, and

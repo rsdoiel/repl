@@ -122,19 +122,20 @@ func WithScrollback(lines int) Option { return func(r *Repl) { r.out.max = max(l
  *   err := r.Run(context.Background())
  */
 type Repl struct {
-	in      *inputViewer
-	out     *outputViewer
-	focus   Viewer
-	width   int
-	height  int
-	job     *job // the running command, or nil
-	handler LineHandler
-	actions map[string]ActionHandler
-	added   []string // the names of actions that are not built in, in order
-	keys    bindings
-	clip    string // the text last copied
-	now     func() time.Time
-	last    lastClick
+	in       *inputViewer
+	out      *outputViewer
+	focus    Viewer
+	width    int
+	height   int
+	job      *job // the running command, or nil
+	handler  LineHandler
+	complete func(string) bool // nil: every input is complete
+	actions  map[string]ActionHandler
+	added    []string // the names of actions that are not built in, in order
+	keys     bindings
+	clip     string // the text last copied
+	now      func() time.Time
+	last     lastClick
 	// pointing is set while a command runs for a mouse gesture.
 	pointing bool
 	bar      *actionBar // nil when closed
@@ -196,6 +197,22 @@ func New(opts ...Option) *Repl {
  *   r.Line(func(ctx context.Context, s *repl.Session, line string) error { return nil })
  */
 func (r *Repl) Line(h LineHandler) { r.handler = h }
+
+/** Complete says how to tell a whole input from one that goes on. While the
+ * function says an input is not complete, Enter puts a newline at the cursor
+ * and nothing is sent. Without it every input is complete. It is asked on the
+ * program's goroutine, so it must be quick. Text run by the Run action is sent
+ * as it is. Call it before Run.
+ *
+ * Parameters:
+ *   complete (func(string) bool) — the whole input line; nil sends every line
+ *
+ * Example:
+ *   r.Complete(func(line string) bool {
+ *       return !strings.HasSuffix(line, `\`)
+ *   })
+ */
+func (r *Repl) Complete(complete func(string) bool) { r.complete = complete }
 
 /** Busy reports whether a handler is running. Like the rest of the model it
  * belongs to the program's goroutine; do not call it from a handler.
@@ -390,6 +407,11 @@ func (r *Repl) submit() {
 		return
 	}
 	line := r.in.text()
+	if r.complete != nil && !r.complete(line) {
+		r.out.deselect() // as typing does
+		r.in.insert("\n")
+		return
+	}
 	r.in.clear()
 	r.runLine(line)
 }

@@ -13,7 +13,7 @@
 
 ## For wil
 
-- [ ] Let an application say whether input is complete, so Enter can continue it.
+- [x] Let an application say whether input is complete, so Enter can continue it.
 
 ## For harvey
 
