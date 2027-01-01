@@ -21,6 +21,10 @@
 // Enter while the output has the focus, and
 // Ctrl+Y puts the last copy in the input line.
 //
+// A middle click or Ctrl+click on the output runs the word under the pointer,
+// or the selection if the click is inside it: by default the Line handler is
+// given it, as if typed. Action adds to what can be done with such text.
+//
 // While a command runs, Esc pauses it at its next Session.Checkpoint (and
 // resumes it), Ctrl+C cancels its context, and Ctrl+\ aborts it: the Repl stops
 // waiting and drops what it writes later. A Go handler that ignores cancel may
@@ -34,6 +38,7 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
@@ -120,6 +125,8 @@ type Repl struct {
 	added   []string // the names of actions that are not built in, in order
 	keys    bindings
 	clip    string // the text last copied
+	now     func() time.Time
+	last    lastClick
 	theme   Theme
 
 	mu      sync.Mutex
@@ -153,6 +160,7 @@ func New(opts ...Option) *Repl {
 		wake: make(chan struct{}, 1),
 		done: make(chan struct{}),
 		keys: defaultBindings(),
+		now:  time.Now,
 
 		drained:   make(chan struct{}),
 		processes: map[*exec.Cmd]*job{},
@@ -280,26 +288,18 @@ func (r *Repl) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		r.out.deselect()
 		return r, r.in.Update(msg)
 	case tea.MouseClickMsg:
-		above := msg.Y < r.height-1
-		if above {
-			r.setFocus(r.out)
-		} else {
-			r.setFocus(r.in)
-		}
-		if msg.Button == tea.MouseLeft {
-			if above {
-				r.out.click(msg.X, msg.Y)
-			} else {
-				r.out.deselect()
-			}
-		}
+		return r, r.mouseClick(msg)
 	case tea.MouseMotionMsg:
 		if msg.Button == tea.MouseLeft {
+			if msg.X != r.last.col || msg.Y != r.last.row {
+				r.last = lastClick{}
+			}
 			r.out.drag(msg.X, msg.Y)
 		}
 	case tea.MouseReleaseMsg:
 		r.out.drop()
 	case tea.MouseWheelMsg:
+		r.last = lastClick{}
 		return r, r.out.Update(msg)
 	}
 	return r, nil

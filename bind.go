@@ -210,6 +210,7 @@ func defaultBindings() bindings {
 			"ctrl+d": EndOfInput, "shift+tab": FocusNext,
 			"esc": Pause, "ctrl+c": CopyOrCancel, "ctrl+\\": Abort,
 			"pgup": PageUp, "pgdown": PageDown,
+			gestureMiddle: RunWord, gestureCtrlClick: RunWord,
 		},
 		Input: {
 			"enter": Submit,
@@ -245,8 +246,14 @@ func defaultBindings() bindings {
  * viewer's own binding wins over this one, and the input line takes plain
  * characters as text. Call it before Run; a handler uses Session.Bind.
  *
+ * Mouse gestures on the output are bound the same way, by the names "middle",
+ * "right-click", "ctrl+click", "alt+click" and "double" (a double click or
+ * double tap). The command acts on the selection if the pointer is inside it,
+ * and otherwise on the word under the pointer.
+ *
  * Parameters:
- *   key (string) — a Bubble Tea key name, such as "ctrl+g", "alt+x" or "f6"
+ *   key (string) — a Bubble Tea key name, such as "ctrl+g", "alt+x" or "f6",
+ *     or a gesture
  *   c (Command) — a built-in command or one from Run
  *
  * Example:
