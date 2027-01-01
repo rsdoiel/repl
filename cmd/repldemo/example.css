@@ -1,0 +1,6 @@
+/* A sample theme for repldemo: type "theme cmd/repldemo/example.css".
+   It has not been tested for any kind of vision. */
+screen         { color: white; background-color: navy; plain: true; }
+::selection    { color: black; background-color: aqua; }
+.input-cursor  { color: yellow; shape: block; blink: true; }
+.output-cursor { color: yellow; shape: underline; blink: false; }

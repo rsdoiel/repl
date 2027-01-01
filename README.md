@@ -57,6 +57,21 @@ r := repl.New(repl.WithTheme(repl.Theme{
 }))
 ```
 
+A theme can also be written in a small part of CSS and read with
+`repl.ParseTheme`, so that people can change it without rebuilding the program:
+
+```css
+screen         { color: #ffff00; background-color: #000000; plain: true; }
+::selection    { color: #000000; background-color: #ffff00; }
+.input-cursor  { color: #ffff00; shape: block; blink: true; }
+.output-cursor { shape: underline; }
+```
+
+Every selector takes `color`. `screen` and `::selection` take
+`background-color`, `screen` also `plain`, and the cursors `shape` (`block`,
+`underline` or `bar`) and `blink`. A colour is `#rgb`, `#rrggbb` or a CSS level
+2 name such as `navy`. Anything else is an error that gives the line.
+
 A command changes it with `s.SetTheme`. Type `theme yellow` in the demo to try
 one. A program that puts a `Repl` inside its own Bubble Tea model must pass on
 the view's `ForegroundColor` and `BackgroundColor`.

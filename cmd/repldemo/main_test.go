@@ -28,3 +28,16 @@ func TestOptions(t *testing.T) {
 		}
 	}
 }
+
+func TestTheme(t *testing.T) {
+	for _, name := range []string{"default", "yellow", "example.css"} {
+		if _, err := theme(name); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	for _, name := range []string{"", "nope", "missing.css"} {
+		if _, err := theme(name); err == nil {
+			t.Errorf("%q: no error", name)
+		}
+	}
+}

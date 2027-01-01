@@ -34,7 +34,7 @@ EXIT STATUS
   stubborn    count for 10s, ignoring cancel (try abort)
   run PROG    run a program, such as: run ping -c 5 localhost
   log         start or stop recording keys and mouse in repldemo.log
-  theme NAME  default, yellow, light or plain
+  theme NAME  default, yellow, light, plain or a .css file
   quit        leave
   anything else is printed back
 
@@ -122,9 +122,9 @@ func line(ctx context.Context, s *repl.Session, text string) error {
 	case "help":
 		fmt.Fprintln(s, help)
 	case "theme":
-		t, ok := themes[rest]
-		if !ok {
-			return errors.New("usage: theme default|yellow|light|plain")
+		t, err := theme(rest)
+		if err != nil {
+			return err
 		}
 		s.SetTheme(t)
 	case "quit":
@@ -177,6 +177,21 @@ var themes = map[string]repl.Theme{
 	"yellow":  contrast("#ffff00", "#000000"),
 	"light":   contrast("#000000", "#ffffff"),
 	"plain":   {Plain: true},
+}
+
+// theme is a sample by name, or one read from a CSS file.
+func theme(name string) (repl.Theme, error) {
+	if t, ok := themes[name]; ok {
+		return t, nil
+	}
+	if !strings.HasSuffix(name, ".css") {
+		return repl.Theme{}, errors.New("usage: theme default|yellow|light|plain|FILE.css")
+	}
+	css, err := os.ReadFile(name)
+	if err != nil {
+		return repl.Theme{}, err
+	}
+	return repl.ParseTheme(string(css))
 }
 
 // contrast is a theme of two colours, with block cursors.
