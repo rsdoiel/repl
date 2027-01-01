@@ -33,7 +33,7 @@ nothing. While a command runs:
 | Key | Command | Effect |
 |-----|---------|--------|
 | Esc | `repl.Pause` | waits at the next `Session.Checkpoint`; again to resume |
-| Ctrl+C | `repl.Cancel` | cancels the command's context; its output stays |
+| Ctrl+C | `repl.CopyOrCancel` | with nothing selected, cancels the command's context; its output stays |
 | Ctrl+\\ | `repl.Abort` | stops waiting and drops what it writes later |
 
 A Go function that ignores cancel keeps running after an abort, beside the next
@@ -43,6 +43,21 @@ through `Repl.Output`, which belong to no command and are never dropped.
 `Session.Exec` runs an external program and shows its output. Cancel interrupts
 it and abort kills it (on Windows cancel kills it too). Pause does not stop it.
 
+## Selecting and copying
+
+Drag over the output to select, or move the focus to it and use Shift with the
+arrows, Home and End. Ctrl+C copies the selection and drops it; press it again
+to cancel a running command. While the output has the focus, as it does after
+a drag, Enter copies too, for where Ctrl+C does not reach the program. Ctrl+Y puts the last copy in the input line.
+
+A copy is also sent to the terminal's clipboard (OSC 52). Some terminals, such
+as LXTerminal, ignore that, and then the text can only be used in the REPL.
+Holding Shift while dragging makes the terminal's own selection in most
+terminals, LXTerminal among them. `repl` never sees it, so use the terminal's
+copy and paste keys for that one.
+
+The input line cannot be selected yet.
+
 There is no line history or completion yet.
 
 ## Try it
@@ -50,6 +65,11 @@ There is no line history or completion yet.
 ```
 go run ./cmd/repldemo
 ```
+
+To see which key names reach a program, type `log` in the demo, press the keys,
+then read `repldemo.log`. The names are the ones `Bind` takes. A key that is
+not there was taken by the terminal or the desktop. The log holds what you type.
+See `cmd/repldemo/keylog.go` for how it wraps the `Repl`.
 
 ## Build and test
 

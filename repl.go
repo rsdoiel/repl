@@ -15,6 +15,11 @@
 // scroll the output and Ctrl+D on an empty input line quits. A click also moves
 // the focus and the wheel also scrolls.
 //
+// Output is selected by dragging, or with Shift and the arrows, Home and End
+// while the output has the focus. With text selected Ctrl+C copies it, as does
+// Enter while the output has the focus, and
+// Ctrl+Y puts the last copy in the input line.
+//
 // While a command runs, Esc pauses it at its next Session.Checkpoint (and
 // resumes it), Ctrl+C cancels its context, and Ctrl+\ aborts it: the Repl stops
 // waiting and drops what it writes later. A Go handler that ignores cancel may
@@ -110,6 +115,7 @@ type Repl struct {
 	job     *job // the running command, or nil
 	handler LineHandler
 	keys    bindings
+	clip    string // the text last copied
 
 	mu      sync.Mutex
 	pending []event
@@ -264,13 +270,28 @@ func (r *Repl) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyPressMsg:
 		return r, r.press(msg)
 	case tea.PasteMsg:
+		r.out.deselect()
 		return r, r.in.Update(msg)
 	case tea.MouseClickMsg:
-		if msg.Y < r.height-1 {
+		above := msg.Y < r.height-1
+		if above {
 			r.setFocus(r.out)
 		} else {
 			r.setFocus(r.in)
 		}
+		if msg.Button == tea.MouseLeft {
+			if above {
+				r.out.click(msg.X, msg.Y)
+			} else {
+				r.out.deselect()
+			}
+		}
+	case tea.MouseMotionMsg:
+		if msg.Button == tea.MouseLeft {
+			r.out.drag(msg.X, msg.Y)
+		}
+	case tea.MouseReleaseMsg:
+		r.out.drop()
 	case tea.MouseWheelMsg:
 		return r, r.out.Update(msg)
 	}
@@ -328,6 +349,7 @@ func (r *Repl) submit() {
 	}
 	line, prompt := r.in.text(), r.in.prompt
 	r.in.clear()
+	r.out.deselect()
 	r.out.endLine()
 	r.out.write(prompt + line + "\x1b[m\n")
 	r.out.follow = true

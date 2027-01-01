@@ -9,3 +9,4 @@ testout/
 *.bak
 .env
 *.env
+repldemo.log

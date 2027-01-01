@@ -4,6 +4,7 @@ import (
 	"context"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 /** Scope names the viewer a binding belongs to.
@@ -86,7 +87,7 @@ var (
 	// Pause holds the running command at its next checkpoint, or resumes it
 	// (esc).
 	Pause = simple((*Repl).pause)
-	// Cancel cancels the running command's context (ctrl+c).
+	// Cancel cancels the running command's context.
 	Cancel = simple((*Repl).cancelJob)
 	// Abort stops waiting for the running command (ctrl+\).
 	Abort = Command{func(r *Repl) tea.Cmd {
@@ -95,6 +96,41 @@ var (
 		}
 		return nil
 	}}
+	// Copy copies the selected output, if any (Output: enter).
+	Copy = Command{(*Repl).copySelection}
+	// CopyOrCancel copies the selected output, and with nothing selected does
+	// what Cancel does (ctrl+c).
+	CopyOrCancel = Command{func(r *Repl) tea.Cmd {
+		if r.out.selectedText() != "" {
+			return r.copySelection()
+		}
+		r.cancelJob()
+		return nil
+	}}
+	// Paste puts the text last copied into the input line (Input: ctrl+y).
+	Paste = simple(func(r *Repl) {
+		r.out.deselect()
+		r.in.Update(tea.PasteMsg{Content: r.clip})
+	})
+	// SelectLeft extends the selection back a character (Output: shift+left).
+	SelectLeft = extend(func(v *outputViewer, p point) point { return v.adjacent(p, -1) })
+	// SelectRight extends it forward a character (Output: shift+right).
+	SelectRight = extend(func(v *outputViewer, p point) point { return v.adjacent(p, 1) })
+	// SelectUp extends it up a row (Output: shift+up).
+	SelectUp = extend(func(v *outputViewer, p point) point { return v.vertical(p, -1) })
+	// SelectDown extends it down a row (Output: shift+down).
+	SelectDown = extend(func(v *outputViewer, p point) point { return v.vertical(p, 1) })
+	// SelectStart extends it to the start of the row (Output: shift+home).
+	SelectStart = extend(func(v *outputViewer, p point) point {
+		row, _ := v.locate(p)
+		return point{p.line, rowStart(v.rows(p.line-v.first), row.row)}
+	})
+	// SelectEnd extends it to the end of the row (Output: shift+end).
+	SelectEnd = extend(func(v *outputViewer, p point) point {
+		row, _ := v.locate(p)
+		rows := v.rows(p.line - v.first)
+		return point{p.line, rowStart(rows, row.row) + len(ansi.Strip(rows[row.row]))}
+	})
 	// FocusNext moves the focus to the other viewer (shift+tab).
 	FocusNext = simple((*Repl).focusNext)
 
@@ -151,7 +187,7 @@ func defaultBindings() bindings {
 	for scope, keys := range map[Scope]map[string]Command{
 		global: {
 			"ctrl+d": EndOfInput, "shift+tab": FocusNext,
-			"esc": Pause, "ctrl+c": Cancel, "ctrl+\\": Abort,
+			"esc": Pause, "ctrl+c": CopyOrCancel, "ctrl+\\": Abort,
 			"pgup": PageUp, "pgdown": PageDown,
 		},
 		Input: {
@@ -162,11 +198,16 @@ func defaultBindings() bindings {
 			"end": CursorEnd, "ctrl+e": CursorEnd,
 			"backspace": DeleteBack, "ctrl+h": DeleteBack,
 			"delete": DeleteForward,
+			"ctrl+y": Paste,
 			"ctrl+w": DeleteWord, "ctrl+u": DeleteToStart, "ctrl+k": DeleteToEnd,
 		},
 		Output: {
 			"up": ScrollUp, "down": ScrollDown,
 			"home": ScrollTop, "end": ScrollBottom,
+			"enter":      Copy,
+			"shift+left": SelectLeft, "shift+right": SelectRight,
+			"shift+up": SelectUp, "shift+down": SelectDown,
+			"shift+home": SelectStart, "shift+end": SelectEnd,
 		},
 	} {
 		for key, c := range keys {
@@ -265,6 +306,7 @@ func (r *Repl) press(msg tea.KeyPressMsg) tea.Cmd {
 		return c.do(r)
 	}
 	if scope == Input && msg.Key().Text != "" {
+		r.out.deselect()
 		return r.in.Update(msg)
 	}
 	if c, ok := r.keys[global][key]; ok {

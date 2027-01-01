@@ -31,14 +31,18 @@ EXIT STATUS
   progress    redraw one line
   stubborn    count for 10s, ignoring cancel (try abort)
   run PROG    run a program, such as: run ping -c 5 localhost
+  log         start or stop recording keys and mouse in repldemo.log
   quit        leave
   anything else is printed back
 
   Shift+Tab   move between the input line and the output
   PgUp, PgDn  scroll
+  drag        select output (or Shift+arrows with the output focused)
+  Enter       copy the selection, with the output focused
+  Ctrl+Y      paste what was copied
   Ctrl+G      a key bound by this program
   Esc         pause or resume
-  Ctrl+C      cancel
+  Ctrl+C      copy the selection, else cancel
   Ctrl+\      abort`
 )
 
@@ -72,7 +76,7 @@ func run(ctx context.Context, args []string, out, errw io.Writer) int {
 	case showLicense:
 		fmt.Fprint(out, repl.LicenseText)
 	default:
-		if err := demo().Run(ctx); err != nil {
+		if err := show(ctx); err != nil {
 			fmt.Fprintf(errw, "%s: %v\n", appName, err)
 			return 74
 		}
@@ -81,14 +85,28 @@ func run(ctx context.Context, args []string, out, errw io.Writer) int {
 }
 
 // demo makes the REPL with its commands and one binding of its own.
-func demo() *repl.Repl {
+func demo(l *keyLog) *repl.Repl {
 	r := repl.New(repl.WithPrompt("demo> "))
 	fmt.Fprintln(r.Output(), banner)
 	r.Bind("ctrl+g", repl.Run(func(_ context.Context, s *repl.Session) error {
 		_, err := fmt.Fprintf(s, "Ctrl+G at %s\n", time.Now().Format("15:04:05"))
 		return err
 	}))
-	r.Line(line)
+	r.Line(func(ctx context.Context, s *repl.Session, text string) error {
+		if strings.TrimSpace(text) != "log" {
+			return line(ctx, s, text)
+		}
+		on, err := l.toggle()
+		if err != nil {
+			return err
+		}
+		if on {
+			fmt.Fprintf(s, "logging keys and mouse to %s, including what you type; \"log\" again to stop\n", l.path)
+		} else {
+			fmt.Fprintln(s, "logging stopped")
+		}
+		return nil
+	})
 	return r
 }
 

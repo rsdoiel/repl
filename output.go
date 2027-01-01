@@ -40,6 +40,9 @@ type outputViewer struct {
 	follow  bool     // show the newest output
 	top     position // first row shown when not following
 	focused bool
+	sel     selection
+	// resume is set while a selection has stopped the view following.
+	resume bool
 }
 
 var _ Viewer = (*outputViewer)(nil)
@@ -253,8 +256,14 @@ func (v *outputViewer) start() position {
 	return p
 }
 
-// scroll moves by n rows; negative is towards older output.
+// scroll moves by n rows at the user's request.
 func (v *outputViewer) scroll(n int) {
+	v.resume = false
+	v.step(n)
+}
+
+// step moves by n rows; negative is towards older output.
+func (v *outputViewer) step(n int) {
 	p := v.start()
 	for ; n < 0; n++ {
 		if p.row > 0 {
@@ -284,8 +293,8 @@ func (v *outputViewer) SetSize(width, height int) {
 func (v *outputViewer) SetFocus(focused bool) { v.focused = focused }
 
 func (v *outputViewer) page() int { return max(v.height-1, 1) }
-func (v *outputViewer) toTop()    { v.top, v.follow = position{v.first, 0}, false }
-func (v *outputViewer) toBottom() { v.follow = true }
+func (v *outputViewer) toTop()    { v.top, v.follow, v.resume = position{v.first, 0}, false, false }
+func (v *outputViewer) toBottom() { v.follow, v.resume = true, false }
 
 // Update handles the wheel; keys reach the output through bindings.
 func (v *outputViewer) Update(msg tea.Msg) tea.Cmd {
@@ -305,7 +314,7 @@ func (v *outputViewer) View() string {
 	if v.width > 0 {
 		p := v.start()
 		for i := p.line - v.first; i < v.count() && len(shown) < v.height; i++ {
-			rows := v.rows(i)[p.row:]
+			rows := v.marked(i)[p.row:]
 			p.row = 0
 			shown = append(shown, rows[:min(len(rows), v.height-len(shown))]...)
 		}
