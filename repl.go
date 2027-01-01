@@ -14,10 +14,18 @@
 // By default Shift+Tab moves the focus between the viewers, PgUp and PgDn
 // scroll the output and Ctrl+D on an empty input line quits. A click also moves
 // the focus and the wheel also scrolls.
+//
+// While a command runs, Esc pauses it at its next Session.Checkpoint (and
+// resumes it), Ctrl+C cancels its context, and Ctrl+\ aborts it: the Repl stops
+// waiting and drops what it writes later. A Go handler that ignores cancel may
+// still be running after an abort, alongside the next command, so anything the
+// two share must be safe for that.
 package repl
 
 import (
 	"context"
+	"errors"
+	"os/exec"
 	"strings"
 	"sync"
 
@@ -99,17 +107,21 @@ type Repl struct {
 	focus   Viewer
 	width   int
 	height  int
-	busy    bool
+	job     *job // the running command, or nil
 	handler LineHandler
 	keys    bindings
 
 	mu      sync.Mutex
 	pending []event
-	wake    chan struct{}
-	done    chan struct{}
-	once    sync.Once
-	ctx     context.Context
-	cancel  context.CancelFunc
+	queued  int           // bytes of text in pending
+	drained chan struct{} // closed and replaced when pending is taken
+	// processes are the programs Exec is running, and their commands.
+	processes map[*exec.Cmd]*job
+	wake      chan struct{}
+	done      chan struct{}
+	once      sync.Once
+	ctx       context.Context
+	cancel    context.CancelFunc
 }
 
 /** New makes a Repl.
@@ -130,6 +142,9 @@ func New(opts ...Option) *Repl {
 		wake: make(chan struct{}, 1),
 		done: make(chan struct{}),
 		keys: defaultBindings(),
+
+		drained:   make(chan struct{}),
+		processes: map[*exec.Cmd]*job{},
 	}
 	for _, o := range opts {
 		o(r)
@@ -158,7 +173,7 @@ func (r *Repl) Line(h LineHandler) { r.handler = h }
  * Example:
  *   if r.Busy() { status = "working" }
  */
-func (r *Repl) Busy() bool { return r.busy }
+func (r *Repl) Busy() bool { return r.job != nil }
 
 /** Run shows the Repl until it quits, then closes it.
  *
@@ -180,8 +195,8 @@ func (r *Repl) Run(ctx context.Context, opts ...tea.ProgramOption) error {
 	return err
 }
 
-/** Close cancels the running handler and discards later output. It is safe to
- * call more than once.
+/** Close cancels the running handler, kills the programs Exec started and
+ * discards later output. It is safe to call more than once.
  *
  * Example:
  *   defer r.Close()
@@ -190,6 +205,7 @@ func (r *Repl) Close() {
 	r.once.Do(func() {
 		close(r.done)
 		r.cancel()
+		r.killProcesses(nil)
 	})
 }
 
@@ -307,7 +323,7 @@ func (r *Repl) setFocus(v Viewer) {
 
 // submit starts the handler for the input line. While one runs, the line stays.
 func (r *Repl) submit() {
-	if r.busy {
+	if r.job != nil {
 		return
 	}
 	line, prompt := r.in.text(), r.in.prompt
@@ -320,23 +336,34 @@ func (r *Repl) submit() {
 	}
 }
 
-// start runs f in its own goroutine and marks the Repl busy until it returns.
+// start runs f in its own goroutine, as the running command.
 func (r *Repl) start(f func(context.Context, *Session) error) {
-	r.busy = true
-	ctx, s := r.ctx, &Session{r: r}
+	j := &job{}
+	j.ctx, j.cancel = context.WithCancel(r.ctx)
+	r.job = j
+	s := &Session{r: r, job: j}
 	go func() {
 		var err error
 		defer func() {
 			if p := recover(); p != nil {
-				r.post(event{kind: evDone, text: fmtPanic(p)})
-				return
+				err = panicError{p}
 			}
-			msg := ""
-			if err != nil {
-				msg = "error: " + err.Error()
-			}
-			r.post(event{kind: evDone, text: msg})
+			r.post(event{kind: evDone, job: j, err: err})
 		}()
-		err = f(ctx, s)
+		err = f(j.ctx, s)
 	}()
+}
+
+// outcome is the line printed when a command returns, if any.
+func outcome(j *job, err error) string {
+	var p panicError
+	switch {
+	case errors.As(err, &p):
+		return p.Error()
+	case j.cancelled && (err == nil || errors.Is(err, context.Canceled)):
+		return "cancelled"
+	case err != nil:
+		return "error: " + err.Error()
+	}
+	return ""
 }

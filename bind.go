@@ -47,7 +47,7 @@ type Command struct{ do func(*Repl) tea.Cmd }
  */
 func Run(f func(ctx context.Context, s *Session) error) Command {
 	return Command{func(r *Repl) tea.Cmd {
-		if !r.busy {
+		if r.job == nil {
 			r.start(f)
 		}
 		return nil
@@ -80,6 +80,18 @@ var (
 			return quit(r)
 		case r.focus == Viewer(r.in):
 			r.in.deleteForward()
+		}
+		return nil
+	}}
+	// Pause holds the running command at its next checkpoint, or resumes it
+	// (esc).
+	Pause = simple((*Repl).pause)
+	// Cancel cancels the running command's context (ctrl+c).
+	Cancel = simple((*Repl).cancelJob)
+	// Abort stops waiting for the running command (ctrl+\).
+	Abort = Command{func(r *Repl) tea.Cmd {
+		if r.abort() {
+			return quit(r)
 		}
 		return nil
 	}}
@@ -139,6 +151,7 @@ func defaultBindings() bindings {
 	for scope, keys := range map[Scope]map[string]Command{
 		global: {
 			"ctrl+d": EndOfInput, "shift+tab": FocusNext,
+			"esc": Pause, "ctrl+c": Cancel, "ctrl+\\": Abort,
 			"pgup": PageUp, "pgdown": PageDown,
 		},
 		Input: {
@@ -223,7 +236,7 @@ func (s *Session) Bind(key string, c Command) { s.BindIn(global, key, c) }
  *   s.BindIn(repl.Input, "ctrl+y", accept)
  */
 func (s *Session) BindIn(scope Scope, key string, c Command) {
-	s.r.post(event{kind: evBind, scope: scope, text: key, command: c})
+	s.post(event{kind: evBind, scope: scope, text: key, command: c})
 }
 
 /** Unbind is Repl.Unbind for a running command.

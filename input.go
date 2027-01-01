@@ -12,6 +12,7 @@ import (
 // that one key moves over one character as it is seen.
 type inputViewer struct {
 	prompt  string
+	status  string // shown before the prompt while a command is held
 	cells   []string
 	cursor  int // index into cells
 	start   int // first cell shown
@@ -126,7 +127,7 @@ func (v *inputViewer) cellWidth(cells []string) int {
 // layout gives the prompt as drawn and its width, and moves start so that the
 // cursor is on screen.
 func (v *inputViewer) layout() (string, int) {
-	prompt, _ := sanitize(strings.ReplaceAll(v.prompt, "\n", " "), "", v.method)
+	prompt, _ := sanitize(strings.ReplaceAll(v.status+v.prompt, "\n", " "), "", v.method)
 	prompt = v.method.Truncate(prompt, max(v.width-2, 0), "")
 	pw := v.method.StringWidth(prompt)
 	room := max(v.width-pw-1, 0) // one cell for the cursor

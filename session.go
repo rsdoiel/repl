@@ -1,6 +1,7 @@
 package repl
 
 import (
+	"context"
 	"fmt"
 	"io"
 
@@ -13,7 +14,60 @@ import (
  * Example:
  *   fmt.Fprintln(s, "working")
  */
-type Session struct{ r *Repl }
+type Session struct {
+	r   *Repl
+	job *job // nil for the writer from Repl.Output
+}
+
+func (s *Session) context() context.Context {
+	if s.job != nil {
+		return s.job.ctx
+	}
+	return s.r.ctx
+}
+
+// post queues an event from this session.
+func (s *Session) post(e event) {
+	e.job = s.job
+	s.r.post(e)
+}
+
+/** Checkpoint is where a command can be paused. It returns at once unless the
+ * user has paused, and then waits for resume, cancel or abort. Call it between
+ * steps of long work.
+ *
+ * Returns:
+ *   error — the context's error if the command should stop
+ *
+ * Example:
+ *   for _, file := range files {
+ *       if err := s.Checkpoint(); err != nil {
+ *           return err
+ *       }
+ *       process(file)
+ *   }
+ */
+func (s *Session) Checkpoint() error {
+	ctx := s.context()
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		var gate chan struct{}
+		if s.job != nil {
+			s.r.mu.Lock()
+			gate = s.job.gate
+			s.r.mu.Unlock()
+		}
+		if gate == nil {
+			return nil
+		}
+		select {
+		case <-gate:
+		case <-ctx.Done():
+		}
+	}
+}
 
 /** Write adds text to the output. Colour and style escapes are kept, other
  * escapes are dropped, and a carriage return starts the line again.
@@ -29,7 +83,7 @@ type Session struct{ r *Repl }
  *   fmt.Fprintf(s, "%d files\n", n)
  */
 func (s *Session) Write(p []byte) (int, error) {
-	s.r.post(event{kind: evWrite, text: string(p)})
+	s.post(event{kind: evWrite, text: string(p)})
 	return len(p), nil
 }
 
@@ -41,14 +95,14 @@ func (s *Session) Write(p []byte) (int, error) {
  * Example:
  *   s.SetPrompt("llama3 > ")
  */
-func (s *Session) SetPrompt(prompt string) { s.r.post(event{kind: evPrompt, text: prompt}) }
+func (s *Session) SetPrompt(prompt string) { s.post(event{kind: evPrompt, text: prompt}) }
 
 /** Quit ends the REPL, after the output written so far.
  *
  * Example:
  *   if line == "/exit" { s.Quit() }
  */
-func (s *Session) Quit() { s.r.post(event{kind: evQuit}) }
+func (s *Session) Quit() { s.post(event{kind: evQuit}) }
 
 /** Output is a writer to the output that lasts as long as the Repl, for a
  * library that takes its output stream once, before any command runs.
@@ -67,7 +121,7 @@ const (
 	evWrite eventKind = iota
 	evPrompt
 	evQuit
-	evDone // the handler returned; text is its error line, if any
+	evDone // the command returned err
 	evBind // text is the key
 )
 
@@ -76,6 +130,8 @@ type event struct {
 	text    string
 	scope   Scope
 	command Command
+	job     *job
+	err     error
 }
 
 // eventsMsg says events are waiting. Handlers queue rather than send, so the
@@ -88,7 +144,12 @@ func (r *Repl) post(e event) {
 		return
 	}
 	r.mu.Lock()
+	if e.job != nil && e.job.aborted {
+		r.mu.Unlock()
+		return
+	}
 	r.pending = append(r.pending, e)
+	r.queued += len(e.text)
 	r.mu.Unlock()
 	select {
 	case r.wake <- struct{}{}:
@@ -112,6 +173,9 @@ func (r *Repl) drain() bool {
 	r.mu.Lock()
 	events := r.pending
 	r.pending = nil
+	r.queued = 0
+	close(r.drained)
+	r.drained = make(chan struct{})
 	r.mu.Unlock()
 	quit := false
 	for _, e := range events {
@@ -125,14 +189,16 @@ func (r *Repl) drain() bool {
 		case evQuit:
 			quit = true
 		case evDone:
-			r.busy = false
-			r.out.endLine()
-			if e.text != "" {
-				r.out.write(e.text + "\n")
+			if e.job == r.job {
+				e.job.cancel()
+				r.finish(outcome(e.job, e.err))
 			}
 		}
 	}
 	return quit
 }
 
-func fmtPanic(p any) string { return fmt.Sprintf("panic: %v", p) }
+// panicError is a command's panic.
+type panicError struct{ value any }
+
+func (p panicError) Error() string { return fmt.Sprintf("panic: %v", p.value) }
