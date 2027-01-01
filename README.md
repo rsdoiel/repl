@@ -43,6 +43,24 @@ through `Repl.Output`, which belong to no command and are never dropped.
 `Session.Exec` runs an external program and shows its output. Cancel interrupts
 it and abort kills it (on Windows cancel kills it too). Pause does not stop it.
 
+## Colours and cursors
+
+A `repl.Theme` sets the text and background colours, the selection colours, and
+each cursor's colour, shape and blink. Anything left unset keeps the default.
+`Plain` removes the colours that prompts and programs write, so that only the
+theme's are seen. The application decides how its users choose a theme.
+
+```go
+r := repl.New(repl.WithTheme(repl.Theme{
+	Text:       ansi.XParseColor("#ffff00"), // github.com/charmbracelet/x/ansi
+	Background: ansi.XParseColor("#000000"),
+}))
+```
+
+A command changes it with `s.SetTheme`. Type `theme yellow` in the demo to try
+one. A program that puts a `Repl` inside its own Bubble Tea model must pass on
+the view's `ForegroundColor` and `BackgroundColor`.
+
 ## Selecting and copying
 
 Drag over the output to select, or move the focus to it. A cursor appears at the

@@ -40,6 +40,8 @@ type outputViewer struct {
 	follow  bool     // show the newest output
 	top     position // first row shown when not following
 	focused bool
+	theme   Theme
+	noColor bool // the terminal shows no colour
 	sel     selection
 	// resume is set while a selection has stopped the view following.
 	resume bool
@@ -349,18 +351,20 @@ func (v *outputViewer) Cursor() *tea.Cursor {
 		return nil
 	}
 	if v.count() == 0 {
-		return outputCursor(0, 0)
+		return v.outputCursor(0, 0)
 	}
 	row, col := v.screenRow(v.cursorPoint())
 	if row < 0 || row >= v.height {
 		return nil // a selection's end has been scrolled away
 	}
-	return outputCursor(min(col, v.width-1), row)
+	return v.outputCursor(min(col, v.width-1), row)
 }
 
-// outputCursor is a steady underline, to tell it from the input line's.
-func outputCursor(col, row int) *tea.Cursor {
+// outputCursor is a steady underline, to tell it from the input line's, unless
+// the theme says otherwise.
+func (v *outputViewer) outputCursor(col, row int) *tea.Cursor {
 	c := tea.NewCursor(col, row)
 	c.Shape, c.Blink = tea.CursorUnderline, false
+	v.theme.OutputCursor.apply(c)
 	return c
 }

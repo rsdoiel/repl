@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/rsdoiel/repl"
 )
 
@@ -32,6 +34,7 @@ EXIT STATUS
   stubborn    count for 10s, ignoring cancel (try abort)
   run PROG    run a program, such as: run ping -c 5 localhost
   log         start or stop recording keys and mouse in repldemo.log
+  theme NAME  default, yellow, light or plain
   quit        leave
   anything else is printed back
 
@@ -118,6 +121,12 @@ func line(ctx context.Context, s *repl.Session, text string) error {
 	case "":
 	case "help":
 		fmt.Fprintln(s, help)
+	case "theme":
+		t, ok := themes[rest]
+		if !ok {
+			return errors.New("usage: theme default|yellow|light|plain")
+		}
+		s.SetTheme(t)
 	case "quit":
 		s.Quit()
 	case "colors":
@@ -159,6 +168,27 @@ func line(ctx context.Context, s *repl.Session, text string) error {
 		fmt.Fprintln(s, text)
 	}
 	return nil
+}
+
+// themes are samples of what a Theme can do, not tested for any kind of
+// vision.
+var themes = map[string]repl.Theme{
+	"default": {},
+	"yellow":  contrast("#ffff00", "#000000"),
+	"light":   contrast("#000000", "#ffffff"),
+	"plain":   {Plain: true},
+}
+
+// contrast is a theme of two colours, with block cursors.
+func contrast(text, background string) repl.Theme {
+	fg, bg := ansi.XParseColor(text), ansi.XParseColor(background)
+	return repl.Theme{
+		Text: fg, Background: bg,
+		SelectionText: bg, SelectionBackground: fg,
+		InputCursor:  &repl.CursorStyle{Color: fg, Shape: tea.CursorBlock, Blink: true},
+		OutputCursor: &repl.CursorStyle{Color: fg, Shape: tea.CursorUnderline},
+		Plain:        true,
+	}
 }
 
 // step is one step of long work: a place to pause, then a wait.

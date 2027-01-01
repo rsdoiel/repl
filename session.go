@@ -123,6 +123,7 @@ const (
 	evQuit
 	evDone // the command returned err
 	evBind // text is the key
+	evTheme
 )
 
 type event struct {
@@ -130,6 +131,7 @@ type event struct {
 	text    string
 	scope   Scope
 	command Command
+	theme   Theme
 	job     *job
 	err     error
 }
@@ -186,6 +188,8 @@ func (r *Repl) drain() bool {
 			r.in.prompt = e.text
 		case evBind:
 			r.keys.set(e.scope, e.text, e.command)
+		case evTheme:
+			r.SetTheme(e.theme)
 		case evQuit:
 			quit = true
 		case evDone:

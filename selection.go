@@ -373,7 +373,7 @@ func (v *outputViewer) extendBy(move func(point) point) {
 }
 
 // highlight draws row, which begins at offset base, with [from, to) reversed.
-func highlight(row string, base, from, to int, method ansi.Method) string {
+func highlight(row string, base, from, to int, method ansi.Method, start, stop string) string {
 	var b strings.Builder
 	var state byte
 	style, on := "", false
@@ -390,17 +390,17 @@ func highlight(row string, base, from, to int, method ansi.Method) string {
 		}
 		switch want := base >= from && base < to; {
 		case want && !on:
-			b.WriteString(reverseOn)
+			b.WriteString(start)
 			on = true
 		case !want && on:
-			b.WriteString(reverseOff + style)
+			b.WriteString(stop + style)
 			on = false
 		}
 		b.WriteString(seq)
 		base += len(seq)
 	}
 	if on {
-		b.WriteString(reverseOff)
+		b.WriteString(stop)
 	}
 	return b.String()
 }
@@ -408,6 +408,13 @@ func highlight(row string, base, from, to int, method ansi.Method) string {
 // marked is the i'th line's rows with the selection highlighted.
 func (v *outputViewer) marked(i int) []string {
 	rows := v.rows(i)
+	if v.theme.Plain {
+		plain := make([]string, len(rows))
+		for r, row := range rows {
+			plain[r] = colorless(row)
+		}
+		rows = plain
+	}
 	from, to, ok := v.selected()
 	n := v.first + i
 	if !ok || n < from.line || n > to.line {
@@ -422,8 +429,9 @@ func (v *outputViewer) marked(i int) []string {
 	}
 	out := make([]string, len(rows))
 	base := 0
+	start, stop := v.theme.selectionStyle(v.noColor)
 	for r, row := range rows {
-		out[r] = highlight(row, base, lo, hi, v.method)
+		out[r] = highlight(row, base, lo, hi, v.method, start, stop)
 		base += len(ansi.Strip(row))
 	}
 	return out

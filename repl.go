@@ -36,6 +36,7 @@ import (
 	"sync"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -117,6 +118,7 @@ type Repl struct {
 	handler LineHandler
 	keys    bindings
 	clip    string // the text last copied
+	theme   Theme
 
 	mu      sync.Mutex
 	pending []event
@@ -262,6 +264,8 @@ func (r *Repl) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		r.width, r.height = msg.Width, msg.Height
 		r.out.SetSize(msg.Width, max(msg.Height-1, 0))
 		r.in.SetSize(msg.Width, 1)
+	case tea.ColorProfileMsg:
+		r.out.noColor = msg.Profile <= colorprofile.ASCII
 	case tea.ModeReportMsg:
 		// Follow Bubble Tea's width method (mode 2027).
 		if msg.Mode == ansi.ModeUnicodeCore && !msg.Value.IsNotRecognized() && !msg.Value.IsPermanentlyReset() {
@@ -313,15 +317,21 @@ func (r *Repl) View() tea.View {
 		if r.height > 1 {
 			rows = append(rows, r.out.View())
 		}
-		rows = append(rows, r.in.View())
+		line := r.in.View()
+		if r.theme.Plain {
+			line = colorless(line)
+		}
+		rows = append(rows, line)
 	}
 	v := tea.NewView(strings.Join(rows, "\n"))
 	v.AltScreen = true
+	v.ForegroundColor, v.BackgroundColor = r.theme.Text, r.theme.Background
 	v.MouseMode = tea.MouseModeCellMotion
 	if len(rows) > 0 {
 		if c := r.focus.Cursor(); c != nil {
 			if r.focus == Viewer(r.in) {
 				c.Y += r.height - 1
+				r.theme.InputCursor.apply(c)
 			}
 			v.Cursor = c
 		}
